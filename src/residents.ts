@@ -9,7 +9,7 @@ export type Resident = {
 
 export const RESIDENTS: Resident[] = [
   { id: "sailor", name: "Luca", role: "The sailor", location: "Harbour Quay", color: "#567c94",
-    x: 3.6, z: 55, yaw: 0, area: 1, rooms: [1, 14],
+    x: 2.25, z: 53.8, yaw: 0, area: 1, rooms: [1, 14],
     greeting: "Welcome ashore! Help me find the words for my next voyage." },
   { id: "guide", name: "Ada", role: "The city guide", location: "Gate Square", color: "#b97e4f",
     x: -5, z: 38, yaw: 0, area: 0, rooms: [0, 6, 8],
@@ -27,9 +27,6 @@ export const RESIDENTS: Resident[] = [
     x: 6, z: -157, yaw: 0, area: STREETS_INDEX, rooms: [ROOT_START, ROOT_START + 1, ROOT_START + 2],
     greeting: "Welcome to the root houses. A few familiar pieces can unlock a whole family of words." },
 ];
-
-export const residentHat = (npc: Pick<Resident, "id" | "color">) =>
-  npc.id === "gardener" || npc.id === "guide" ? "#d8bb79" : npc.id === "sailor" ? "#eee8d5" : npc.color;
 
 export const ENCOUNTER_DISTANCE = 4.8;
 export function nearbyResident(pose: { x: number; z: number; room: number }) {

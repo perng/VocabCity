@@ -1,10 +1,17 @@
 import * as THREE from "three";
 import { Botany } from "./botany";
+import { Masonry } from "./masonry";
+import { buildHolidays, holidayTrees } from "./holiday";
+import { buildPerson } from "./people";
+import { buildMascot } from "./mascot";
+import { buildTownhouse, townhouseDesign } from "./townhouses";
+import { decorateLandmark, LANDMARK_WALL, landmarks, type Landmark } from "./landmarks";
+import { arcadeHeight, corsoElevation, corsoRows } from "./corso";
 import { exhibitPlacements, familyIn, registerFamilySizes } from "./placements";
 import { CityLife } from "./ambient";
 import { buildGift } from "./gifts";
 import { walkingSpeed } from "./movement";
-import { RESIDENTS, nearbyResident, residentHat, type Resident } from "./residents";
+import { RESIDENTS, nearbyResident, type Resident } from "./residents";
 import type { SceneGame } from "./games";
 import type { PlaceState } from "./progress";
 import { translate } from "./i18n";
@@ -32,7 +39,6 @@ import {
   displayScale,
   districtFor,
   freestanding,
-  houseStyle,
   isRootRoom,
   laneHouseCount,
   laneRow,
@@ -110,6 +116,7 @@ export class Museum {
   private game: SceneGame | null = null;
   private gameGroup: THREE.Group | null = null;
   private residentsEnabled = false;
+  private neighbourStops: (() => void)[] = [];
   private gameTextures: THREE.Texture[] = [];
   private gameMasks: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; map: THREE.Texture | null }[] = [];
   private hiddenFloor: THREE.Object3D[] = [];
@@ -163,7 +170,7 @@ export class Museum {
   private obstacles: { x: number; z: number; rx: number; rz: number; round?: boolean }[] = [];
   private placeStates: PlaceState[] = [];
   private friendship: Record<string, number> = {};
-  private residentBadges = new Map<string, () => void>();
+  private residentBadges = new Map<string, { sign: THREE.Sprite; redraw: () => void }>();
   private residentGroups = new Map<string, THREE.Group>();
   private cheers = new Map<string, { pending: boolean; from: number }>();
   private walkMarkers: { sprite: THREE.Sprite; stop: () => void }[] = [];
@@ -180,6 +187,7 @@ export class Museum {
   } | null = null;
   private eveningOnly: THREE.Object3D[] = [];
   private lampHalo: THREE.Texture | null = null;
+  private festiveGlow!: THREE.PointsMaterial;
   private evening = false;
 
   constructor(
@@ -418,7 +426,7 @@ export class Museum {
     base.position.set((x0 + x1) / 2, y + 0.17, (z0 + z1) / 2); base.castShadow = true; this.scene.add(base);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, ridge, 4), this.tiles);
     cap.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
-    cap.rotation.y = Math.PI / 4;
+    cap.geometry.rotateY(Math.PI / 4);
     cap.position.set((x0 + x1) / 2, y + 0.35 + ridge / 2, (z0 + z1) / 2); cap.castShadow = true; this.scene.add(cap);
   }
   private column(x: number, z: number, height: number, radius = 0.32, color = "#e6dcc5", parent: THREE.Object3D = this.scene) {
@@ -427,19 +435,6 @@ export class Museum {
     this.box(radius * 3, 0.22, radius * 3, x, height + 0.11, z, "#cbbb9c", parent);
     this.box(radius * 3.2, 0.2, radius * 3.2, x, 0.1, z, "#bfae8d", parent);
     this.obstacles.push({ x, z, rx: radius + 0.35, rz: radius + 0.35 });
-  }
-  private window(x: number, y: number, z: number, w: number, h: number, yaw: number, lit = true) {
-    const pane = this.box(w, h, 0.08, 0, 0, 0, lit ? "#f6ecc9" : "#5d6a73");
-    pane.material = this.material(lit ? "#f6ecc9" : "#5d6a73").clone();
-    if (lit) { pane.material.emissive.set("#f3e2b0"); pane.material.emissiveIntensity = 0.45; }
-    pane.position.set(x, y, z); pane.rotation.y = yaw;
-    const frame = this.box(w + 0.3, h + 0.3, 0.05, 0, 0, 0, "#f0e9d8");
-    frame.position.set(x, y, z); frame.rotation.y = yaw;
-    for (const side of [-1, 1]) {
-      const shutter = this.box(w * 0.45, h, 0.06, 0, 0, 0, "#587a77");
-      const offset = new THREE.Vector3(side * (w / 2 + w * 0.25), 0, 0.04).applyAxisAngle(Y_AXIS, yaw);
-      shutter.position.set(x + offset.x, y, z + offset.z); shutter.rotation.y = yaw;
-    }
   }
   private lamp(x: number, z: number, height = 3.6) {
     this.box(0.12, height, 0.12, x, height / 2, z, "#5f7773");
@@ -508,6 +503,11 @@ export class Museum {
     this.buildOldTown();
     this.buildLandmarks();
     this.buildBoundaries();
+    this.festiveGlow = buildHolidays(this.scene, this.lampHalo!);
+    for (const { x, z, scale } of holidayTrees) {
+      this.shadow(x, z, 7 * scale, 7 * scale);
+      this.obstacles.push({ x, z, rx: 2.68 * scale, rz: 2.68 * scale, round: true });
+    }
   }
 
   // Wherever walking stops, something should show why: ground under the whole old core so there
@@ -530,11 +530,6 @@ export class Museum {
       const hall = side * c.square.x;
       this.wall(hall - 0.3, hall + 0.3, c.square.z0 - 2, c.townHall.z0, h, stone);
       this.wall(hall - 0.3, hall + 0.3, c.townHall.z1, c.wallSouth - 0.6, h, stone);
-      // The Corso houses are open shells behind their arcade fronts: close the ground floor
-      // where it shows, along the passages to the park and market and at the Gate Square end.
-      const front = side * (c.corso.arcade + 0.6), back = side * c.square.x;
-      for (const dz of [-3, 3]) this.wall(Math.min(front, back), Math.max(front, back), c.corso.passageZ + dz - 0.3, c.corso.passageZ + dz + 0.3, 5.4, stone);
-      this.wall(Math.min(front, back), Math.max(front, back), c.square.z0 - 2.6, c.square.z0 - 2, 5.4, stone);
       // The far ends of the quay.
       this.wall(side * c.wallX - 0.6, side * c.wallX + 0.6, c.wallSouth, c.quay.south, h + 1, stone);
     }
@@ -633,12 +628,20 @@ export class Museum {
     this.box(8, 1.6, 8, light.x, -0.8, light.z, "#9d927a");
     const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.3, 18, 24), this.material("#f4efe3"));
     tower.position.set(light.x, 9, light.z); tower.castShadow = true; this.scene.add(tower);
-    for (const y of [4, 10]) {
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(2.05 - y * 0.03, 2.15 - y * 0.03, 1.6, 24), this.material("#b8453a"));
-      band.position.set(light.x, y, light.z); this.scene.add(band);
+    const gallery = new Masonry(), rail = "#233f53";
+    for (const y of [3, 9, 15]) {
+      // Follow the shaft taper so the red bands sit outside the plaster.
+      const r = 2.34 - y / 30;
+      gallery.add(new THREE.CylinderGeometry(r - .04, r + .04, 2.4, 24), 0, y, 0, "#d94133");
     }
-    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.4, 24), this.material("#5f6b6a"));
-    gallery.position.set(light.x, 18, light.z); this.scene.add(gallery);
+    gallery.add(new THREE.CylinderGeometry(2.4, 2.4, .4, 24), 0, 18, 0, rail);
+    gallery.add(new THREE.TorusGeometry(2.26, .07, 6, 24), 0, 19.12, 0, rail, 0, Math.PI / 2);
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      gallery.box(.08, .96, .08, 2.26 * Math.sin(a), 18.66, 2.26 * Math.cos(a), rail);
+      if (i % 2 === 0) gallery.box(.11, 2.4, .11, 1.2 * Math.sin(a), 19.4, 1.2 * Math.cos(a), rail);
+    }
+    gallery.finish(this.scene).position.set(light.x, 0, light.z);
     const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.4, 12), this.material("#fff0c2").clone());
     (lantern.material as THREE.MeshStandardMaterial).emissive.set("#ffe39a"); (lantern.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.4;
     lantern.position.set(light.x, 19.4, light.z); this.scene.add(lantern);
@@ -689,9 +692,22 @@ export class Museum {
     this.life.addGulls({ x: 0, z: c.quay.south + 16 }, 7);
     this.buildGuideStand(GUIDE_STAND.x, GUIDE_STAND.z);
     // Belvedere: a pergola and benches at the western end of the quay.
-    for (const x of [-86, -74, -62]) for (const z of [52, 60]) { this.box(0.24, 3.7, 0.24, x, 1.85, z, "#a68d64", this.scene, true); this.obstacles.push({ x, z, rx: 0.45, rz: 0.45 }); }
-    for (const z of [52, 60]) this.box(26, 0.25, 0.3, -74, 3.65, z, "#ae946c", this.scene, true);
-    for (let x = -87; x <= -61; x += 1.3) this.box(0.15, 0.2, 9, x, 3.82, 56, "#c1a881", this.scene, true);
+    const pergola = new Masonry();
+    // Put posts between the paintings and carry the trellis above their banners.
+    for (const x of [-82, -74, -66]) for (const z of [52, 60]) {
+      pergola.box(.24, 6.15, .24, x, 3.075, z, "#32618a");
+      pergola.box(.38, .65, .38, x, .325, z, "#fcf1cf");
+      // Flowering vines gather at the posts, away from the displays on the wall.
+      for (let i = -4; i <= 4; i++) {
+        const y = 6.34 - .1 * (i % 3);
+        pergola.add(new THREE.DodecahedronGeometry(.4), x + i * .42, y, z, i % 2 ? "#447649" : "#729347");
+        pergola.add(new THREE.IcosahedronGeometry(.26), x + i * .42, y - .16, z + .24, i % 3 ? "#cf337a" : "#f694aa");
+      }
+      this.obstacles.push({ x, z, rx: .45, rz: .45 });
+    }
+    for (const z of [52, 60]) pergola.box(26, .25, .3, -74, 6.1, z, "#32618a");
+    for (let x = -87; x <= -61; x += 1.3) pergola.box(.15, .2, 9, x, 6.27, 56, "#fcf1cf");
+    pergola.finish(this.scene).castShadow = true;
     this.bench(-80, 56, 0); this.bench(-68, 56, 0);
     this.plant(-58, 60, 1.6); this.plant(-88, 60, 1.6);
   }
@@ -704,15 +720,37 @@ export class Museum {
       this.wall(x0, x1, c.wallSouth - 0.6, c.wallSouth + 0.6, 9, stone);
       for (let x = x0 + 1; x < x1; x += 2.4) this.box(1.2, 1, 1.4, x, 9.5, c.wallSouth, stone);
     }
-    this.box(c.gate.halfWidth * 2 + 4.4, 3.5, 2.6, 0, 8.75, c.wallSouth, stone, this.scene, true);
+    const navy = "#173e60", brass = "#e7a64a", ivory = "#ffebc5";
+    this.box(c.gate.halfWidth * 2 + 4.4, 3.5, 2.6, 0, 8.75, c.wallSouth, "#d39761", this.scene, true);
+    this.box(12, .38, 3.1, 0, 10.52, c.wallSouth, navy);
+    this.box(11.32, 2.93, .28, 0, 6.2, c.wallSouth + 1.22, brass);
     for (const side of [-1, 1]) {
       const x = side * (c.gate.halfWidth + 2.2);
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 15, 20), this.material(stone));
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 15, 20), this.material("#e8ad70"));
       tower.position.set(x, 7.5, c.wallSouth); tower.castShadow = true; this.scene.add(tower);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 1, 20), this.material("#c9b691"));
-      top.position.set(x, 15.4, c.wallSouth); this.scene.add(top);
-      const capRoof = new THREE.Mesh(new THREE.ConeGeometry(3, 2.6, 20), this.tiles);
-      capRoof.position.set(x, 17.2, c.wallSouth); this.scene.add(capRoof);
+      const trim = new Masonry();
+      for (const [r, y, h, color] of [[2.9, .45, .9, navy], [2.85, 1, .21, ivory], [2.72, 6.1, .2, brass],
+        [2.75, 6.44, .46, navy], [2.64, 10.42, .32, ivory], [2.9, 15.4, 1, navy]] as const)
+        trim.add(new THREE.CylinderGeometry(r, r, h, 20), 0, y, 0, color);
+      trim.add(new THREE.ConeGeometry(3.18, 3.6, 20), 0, 17.7, 0, "#177e83");
+      trim.add(new THREE.SphereGeometry(.34, 10, 6), 0, 19.53, 0, brass);
+      trim.finish(this.scene).position.set(x, 0, c.wallSouth);
+      // Compass pennants face the approaching visitor on the quay.
+      const flag = new Masonry();
+      flag.box(2.51, .1, .14, 0, 1.77, 0, brass);
+      for (const dx of [-.82, .82]) flag.box(.14, .14, .5, dx, 1.77, -.22, navy);
+      flag.box(2, 3.22, .08, 0, .12, 0, navy);
+      flag.box(Math.SQRT2, Math.SQRT2, .06, 0, -1.47, 0, navy, Math.PI / 4);
+      for (const offset of [-.9, .9]) flag.box(.044, 3.11, .05, offset, .14, .03, brass);
+      flag.add(new THREE.TorusGeometry(.63, .043, 5, 32), 0, .08, .06, brass);
+      for (let i = 0; i < 4; i++) {
+        const needle = new THREE.CircleGeometry(1, 4).scale(.145, i % 2 ? .72 : .96, 1);
+        flag.add(needle, 0, .08, .08 + i * .01, i % 2 ? brass : ivory, i * Math.PI / 4);
+      }
+      flag.add(new THREE.CircleGeometry(.16, 12), 0, .08, .14, "#da543c");
+      const banner = flag.finish(this.scene);
+      banner.rotation.y = -side * .63;
+      banner.position.set(x - side * 1.67, 3.82, c.wallSouth + 2.29);
       this.obstacles.push({ x, z: c.wallSouth, rx: 2.9, rz: 2.9, round: true });
     }
     for (const side of [-1, 1]) {
@@ -755,15 +793,25 @@ export class Museum {
       const roofStrip = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, sq.z1 - sq.z0), this.tiles);
       roofStrip.position.set(side * 20.1, 5.9, (sq.z0 + sq.z1) / 2); roofStrip.rotation.z = side * 0.12; roofStrip.castShadow = true; this.scene.add(roofStrip);
     }
-    this.lamp(-8, 16); this.lamp(8, 16); this.lamp(-8, 40); this.lamp(8, 40);
+    this.lamp(-8, 16); this.lamp(8, 16); this.lamp(-8, 40); this.lamp(13.8, 40);
     for (const x of [-14, 14]) this.bench(x, 22, x < 0 ? Math.PI / 2 : -Math.PI / 2);
     // Greeting at the gate.
-    const mascotTexture = new THREE.TextureLoader().load(assetUrl("mascot/welcome.webp"), () => { this.needsRender = true; });
-    mascotTexture.colorSpace = THREE.SRGBColorSpace; this.textures.push(mascotTexture);
-    const mascot = this.panel(mascotTexture, 2.85, 3.5, 9.5, 1.85, 41);
-    mascot.material.alphaTest = 0.05; mascot.material.side = THREE.DoubleSide;
-    this.shadow(9.5, 41, 3.8, 1.6);
-    this.obstacles.push({ x: 9.5, z: 41, rx: 1.5, rz: 0.7 });
+    const mascot = new THREE.Group();
+    mascot.name = "mascot";
+    mascot.position.set(9.5, 0, 41);
+    mascot.rotation.y = -.8;
+    this.scene.add(mascot);
+    const greeting = buildMascot(mascot);
+    this.life.add({ x: mascot.position.x, z: mascot.position.z, reach: 45, update: (t, dt, viewer) => {
+      const dx = viewer.x - mascot.position.x, dz = viewer.z - mascot.position.z;
+      const near = Math.hypot(dx, dz) < 14;
+      const facing = near ? Math.atan2(dx, dz) : -.8;
+      const delta = facing - mascot.rotation.y;
+      mascot.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 3);
+      greeting.update(t, dt, near);
+    } });
+    this.shadow(9.5, 41, 3.9, 2.4);
+    this.obstacles.push({ x: 9.5, z: 41, rx: 1.36, rz: 1.36, round: true });
     const hello = this.canvasTexture(768, 190, (ctx) => {
       ctx.fillStyle = "#f7f3e7"; ctx.beginPath(); ctx.roundRect(0, 0, 768, 160, 32); ctx.fill();
       ctx.beginPath(); ctx.moveTo(345, 158); ctx.lineTo(377, 188); ctx.lineTo(407, 158); ctx.fill();
@@ -772,7 +820,10 @@ export class Museum {
       ctx.font = '25px "DM Sans", sans-serif';
       ctx.fillText(translate("Take your time. Follow your curiosity.", this.options.locale), 384, 116, 704);
     }, true);
-    this.panel(hello, 4.9, 1.21, 9.5, 4.25, 41.04);
+    const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: hello }));
+    bubble.position.set(0, 4.25, 0);
+    bubble.scale.set(4.9, 1.21, 1);
+    mascot.add(bubble);
     this.sign("VOCAB CITY · A CITY OF WORDS", "THROUGH THE SEA GATE, EVERY STREET TEACHES", 0, 6.2, c.wallSouth + 1.4, 0, 11);
     this.sign("GATE SQUARE · CORSO AHEAD", "TOWN HALL EAST · INN COURTYARD WEST", 0, 5.4, sq.z0 - 0.4, 0, 8);
   }
@@ -781,11 +832,12 @@ export class Museum {
     const c = CITY;
     // Town Hall: a civic hall with a coffered ceiling, entered from the square.
     const th = c.townHall;
-    this.building(th, 9, "#e8d9bf", { side: "west", z: th.door.z, width: 6 }, "tiles", 6);
-    for (const z of [19, 37]) this.window(th.x0 - 0.02, 6.4, z, 1.5, 2.4, Math.PI / 2);
+    this.building("townHall", th, { side: "west", z: th.door.z, width: 6 });
+    this.districtSign(6, th.x0 - 0.95, 7.8, th.door.z, -Math.PI / 2, 5.4);
     // Inn: an open courtyard with an arcade on three sides and a well.
     const inn = c.inn;
-    this.building(inn, 7, "#e3c9a4", { side: "east", z: inn.door.z, width: 6 }, "open", 8);
+    this.building("inn", inn, { side: "east", z: inn.door.z, width: 6 });
+    this.districtSign(8, inn.x1 + 0.95, 7.1, inn.door.z, Math.PI / 2, 5.4);
     for (const x of [inn.x0 + 6, inn.x0 + 14, inn.x0 + 22]) {
       this.column(x, inn.z0 + 3.4, 4.6, 0.26, "#e8dcc4"); this.column(x, inn.z1 - 3.4, 4.6, 0.26, "#e8dcc4");
     }
@@ -800,61 +852,57 @@ export class Museum {
     this.obstacles.push({ x: well.x, z: well.z, rx: 1.4, rz: 1.4, round: true });
     for (const [x, z] of [[-45, 20], [-27, 20], [-45, 36], [-27, 36]] as const) this.plant(x, z, 1.4);
     this.bench(-36, 19, 0); this.bench(-36, 37, Math.PI);
-    for (const dx of [6, 14, 22]) this.window(inn.x0 + dx, 5.8, inn.z1 + 0.02, 1.2, 1.8, Math.PI);
   }
 
   // Generic building shell: walls with a door gap, floor, an optional ceiling and roof.
   private building(
+    name: Landmark,
     box: { x0: number; x1: number; z0: number; z1: number },
-    height: number,
-    color: string,
-    door: { side: "west" | "east" | "south" | "north"; z?: number; x?: number; width: number },
-    roof: "tiles" | "open" | "flat" | "dome",
-    windowsEvery = 0,
+    door: { side: "west" | "east"; z: number; width: number } | { side: "south"; x: number; width: number },
   ) {
-    const t = 0.6, { x0, x1, z0, z1 } = box;
+    const { height, wall: color, roof, trim } = landmarks[name];
+    const t = LANDMARK_WALL, { x0, x1, z0, z1 } = box;
     this.ground(x0, x1, z0, z1, this.stone, 0.006);
     const gap = (a: number, b: number, at: number, w: number) => [[a, at - w / 2], [at + w / 2, b]] as const;
     // West and east walls run the full depth; north and south walls sit between them.
-    const westParts = door.side === "west" ? gap(z0, z1, door.z!, door.width) : [[z0, z1]] as const;
-    const eastParts = door.side === "east" ? gap(z0, z1, door.z!, door.width) : [[z0, z1]] as const;
-    const southParts = door.side === "south" ? gap(x0, x1, door.x!, door.width) : [[x0, x1]] as const;
-    const northParts = door.side === "north" ? gap(x0, x1, door.x!, door.width) : [[x0, x1]] as const;
+    const westParts = door.side === "west" ? gap(z0, z1, door.z, door.width) : [[z0, z1]] as const;
+    const eastParts = door.side === "east" ? gap(z0, z1, door.z, door.width) : [[z0, z1]] as const;
+    const southParts = door.side === "south" ? gap(x0, x1, door.x, door.width) : [[x0, x1]] as const;
     for (const [a, b] of westParts) this.wall(x0 - t, x0, a, b, height, color);
     for (const [a, b] of eastParts) this.wall(x1, x1 + t, a, b, height, color);
     for (const [a, b] of southParts) this.wall(a, b, z1, z1 + t, height, color);
-    for (const [a, b] of northParts) this.wall(a, b, z0 - t, z0, height, color);
-    // Lintel and arch above the door.
-    if (door.side === "west" || door.side === "east") {
+    this.wall(x0, x1, z0 - t, z0, height, color);
+    // Colour the lintel to match the doorposts.
+    if (door.side !== "south") {
       const x = door.side === "west" ? x0 - t / 2 : x1 + t / 2;
-      this.box(t, height - 4.6, door.width + 0.4, x, 4.6 + (height - 4.6) / 2, door.z!, color, this.scene, true);
-      this.box(t + 0.3, 0.4, door.width + 1.2, x, 4.55, door.z!, "#c9b691");
+      this.box(t, height - 4.6, door.width + 0.4, x, 4.6 + (height - 4.6) / 2, door.z, color, this.scene, true);
+      this.box(t + 0.3, 0.4, door.width + 1.2, x, 4.55, door.z, trim);
     } else {
-      const z = door.side === "south" ? z1 + t / 2 : z0 - t / 2;
-      this.box(door.width + 0.4, height - 4.6, t, door.x!, 4.6 + (height - 4.6) / 2, z, color, this.scene, true);
-      this.box(door.width + 1.2, 0.4, t + 0.3, door.x!, 4.55, z, "#c9b691");
+      const z = z1 + t / 2;
+      this.box(door.width + 0.4, height - 4.6, t, door.x, 4.6 + (height - 4.6) / 2, z, color, this.scene, true);
+      this.box(door.width + 1.2, 0.4, t + 0.3, door.x, 4.55, z, trim);
     }
     if (roof === "open") {
       for (const [a, b, zz] of [[x0, x1, z0 - t / 2], [x0, x1, z1 + t / 2]] as const) this.box(b - a + 2 * t, 0.3, t + 0.6, (a + b) / 2, height + 0.15, zz, "#b8653f");
       for (const xx of [x0 - t / 2, x1 + t / 2]) this.box(t + 0.6, 0.3, z1 - z0, xx, height + 0.15, (z0 + z1) / 2, "#b8653f");
     } else {
-      this.box(x1 - x0, 0.3, z1 - z0, (x0 + x1) / 2, height + 0.15, (z0 + z1) / 2, "#f3efe2");
-      const sky = this.box(Math.min(8, (x1 - x0) * 0.4), 0.06, Math.min(10, (z1 - z0) * 0.4), (x0 + x1) / 2, height - 0.04, (z0 + z1) / 2, "#dbe9e5");
-      sky.material = this.material("#dbe9e5").clone(); sky.material.emissive.set("#dbe9e5"); sky.material.emissiveIntensity = 0.5;
-      for (let z = z0 + 4; z < z1; z += 6) this.box(x1 - x0, 0.25, 0.2, (x0 + x1) / 2, height - 0.12, z, "#bfa581");
-      for (let x = x0 + 4; x < x1; x += 6) this.box(0.2, 0.25, z1 - z0, x, height - 0.12, (z0 + z1) / 2, "#bfa581");
-      for (const [x, z] of [[x0 + 5, z0 + 5], [x1 - 5, z0 + 5], [x0 + 5, z1 - 5], [x1 - 5, z1 - 5], [(x0 + x1) / 2, (z0 + z1) / 2]] as const) {
-        const light = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), new THREE.MeshBasicMaterial({ color: "#fff2c7" }));
-        light.rotation.x = Math.PI / 2; light.position.set(x, height - 0.02, z); this.scene.add(light);
+      const vaulted = name === "cistern" || name === "cathedral";
+      this.box(x1 - x0, 0.3, z1 - z0, (x0 + x1) / 2, height + 0.15, (z0 + z1) / 2, vaulted ? trim : "#f3efe2");
+      if (!vaulted) {
+        const sky = this.box(8, 0.06, 10, (x0 + x1) / 2, height - 0.04, (z0 + z1) / 2, "#dbe9e5");
+        sky.material = this.material("#dbe9e5").clone(); sky.material.emissive.set("#dbe9e5"); sky.material.emissiveIntensity = 0.5;
       }
       if (roof === "tiles") this.roof(x0, x1, z0, z1, height + 0.3, 2.6);
     }
-    if (windowsEvery) {
-      for (let z = z0 + windowsEvery / 2; z < z1; z += windowsEvery) {
-        // The square-facing walls are exhibition surfaces; windows would overlap their art and banners.
-        if (box !== CITY.townHall && (door.side !== "west" || Math.abs(z - door.z!) > door.width)) this.window(x0 - t - 0.02, height * 0.62, z, 1.4, 2.2, -Math.PI / 2);
-        if (box !== CITY.inn && (door.side !== "east" || Math.abs(z - door.z!) > door.width)) this.window(x1 + t + 0.02, height * 0.62, z, 1.4, 2.2, Math.PI / 2);
-      }
+    const details = new Masonry();
+    const south = door.side === "south";
+    decorateLandmark(details, name, south ? x1 - x0 : z1 - z0, south ? z1 - z0 : x1 - x0, door.width);
+    const facade = details.finish(this.scene);
+    if (door.side === "south") facade.position.set(door.x, 0, z1 + t);
+    else {
+      const west = door.side === "west";
+      facade.position.set(west ? x0 - t : x1 + t, 0, door.z);
+      facade.rotation.y = west ? -Math.PI / 2 : Math.PI / 2;
     }
     for (const side of [x0 - t, x1 + t]) this.box(0.1, 0.2, z1 - z0, side + (side < (x0 + x1) / 2 ? t + 0.05 : -t - 0.05), 0.1, (z0 + z1) / 2, "#b5a07e");
   }
@@ -863,40 +911,39 @@ export class Museum {
     const c = CITY, k = c.corso;
     this.ground(-k.arcade - 0.5, k.arcade + 0.5, k.z0 - 2, k.z1 + 2, this.cobbles, 0.003);
     this.box(4, 0.012, k.z1 - k.z0, 0, 0.012, (k.z0 + k.z1) / 2, "#e4dccb");
-    const facades = ["#d9b18a", "#e2cfa7", "#c8a08c", "#d6c1a0", "#b9b3a1", "#e0b99a"];
+    const rear = k.arcade + 10;
     for (const side of [-1, 1]) {
-      // Ground-floor arcade with the paintings on the house fronts; upper floors above.
       for (const z of [10, 1, -9, -19, -29, -39, -49, -59, -69]) {
         if (Math.abs(z - k.passageZ) < 4) continue;
-        this.column(side * k.x, z, 5, 0.3);
+        this.column(side * k.x, z, arcadeHeight - .45, .3);
       }
-      this.box(0.5, 0.4, k.z1 - k.z0, side * k.x, 5.2, (k.z0 + k.z1) / 2, "#c9b691", this.scene, true);
-      const houses = 6;
-      for (let i = 0; i < houses; i++) {
-        const z1 = k.z1 - i * ((k.z1 - k.z0) / houses), z0 = z1 - (k.z1 - k.z0) / houses, zc = (z0 + z1) / 2;
-        const color = facades[(i + (side > 0 ? 3 : 0)) % facades.length];
-        const passage = Math.abs(zc - k.passageZ) < 7;
-        // Ground floor: the façade behind the arcade, opened for the passage to the park or market.
-        if (passage) {
-          this.wall(side * k.arcade, side * (k.arcade + 0.6), z0, k.passageZ - 3, 5.4, color);
-          this.wall(side * k.arcade, side * (k.arcade + 0.6), k.passageZ + 3, z1, 5.4, color);
-          this.box(0.6, 1.6, 6.4, side * (k.arcade + 0.3), 4.6, k.passageZ, color, this.scene, true);
-        } else this.wall(side * k.arcade, side * (k.arcade + 0.6), z0, z1, 5.4, color);
-        // Upper floors set on the arcade line, with shutters and balconies.
-        const height = 11 + (i % 2) * 1.5;
-        this.wall(side * k.x, side * (k.arcade + 10), z0, z1, height - 5.4, color, 5.4);
-        this.box(10.6 + 0.6, 0.3, z1 - z0 + 0.4, side * (k.x + 5.3), height + 0.15, zc, "#b8653f");
-        this.roof(Math.min(side * k.x, side * (k.arcade + 10)), Math.max(side * k.x, side * (k.arcade + 10)), z0, z1, height + 0.3, 2);
-        for (const dz of [-3.5, 3.5]) {
-          this.window(side * (k.x - 0.02), 8, zc + dz, 1.2, 1.8, side > 0 ? -Math.PI / 2 : Math.PI / 2);
-          this.box(0.9, 0.06, 2, side * (k.x - 0.4), 6.8, zc + dz, "#8a7a5c");
-          for (let r = -0.9; r <= 0.9; r += 0.3) this.box(0.05, 0.9, 0.05, side * (k.x - 0.85), 7.3, zc + dz + r, "#6e8171");
-          this.box(0.05, 0.05, 2, side * (k.x - 0.85), 7.75, zc + dz, "#6e8171");
-        }
-        for (let s = 0; s < 8; s++) {
-          const awning = this.box(1.7, 0.08, 0.7, side * (k.x + 0.9), 5.05, z1 - 1 - s * 0.7, s % 2 ? "#f2e5c9" : (side > 0 ? "#8a9a84" : "#b56b5a"));
-          awning.rotation.z = side * 0.14;
-        }
+      const row = corsoRows[side < 0 ? 0 : 1];
+      const width = (k.z1 - k.z0) / row.length;
+      const center = side * (k.x + rear) / 2, yaw = -side * Math.PI / 2;
+      for (const [i, house] of row.entries()) {
+        const z1 = k.z1 - i * width, z0 = z1 - width, zc = (z0 + z1) / 2;
+        // The upper floor overhangs the square pavements and the arcade. Keep
+        // the plaster behind the example sentences pale on both sides.
+        const tint = new THREE.Color(house.plaster).lerp(new THREE.Color("#fff2da"), .7);
+        const groundWall = (a: number, b: number) => {
+          const x = side * (k.arcade + rear) / 2, z = (a + b) / 2;
+          this.box(rear - k.arcade, arcadeHeight, b - a, x, arcadeHeight / 2, z, `#${tint.getHexString()}`, this.scene, true);
+          this.box(.06, .34, b - a, side * k.arcade, .17, z, house.paint);
+        };
+        if (z0 < k.passageZ && z1 > k.passageZ) {
+          groundWall(z0, k.passageZ - 3);
+          groundWall(k.passageZ + 3, z1);
+          const lintel = arcadeHeight - 3.8;
+          this.box(rear - k.arcade, lintel, 6, side * (k.arcade + rear) / 2, arcadeHeight - lintel / 2, k.passageZ, house.plaster, this.scene, true);
+        } else groundWall(Math.max(z0, k.z0 + 2.1), Math.min(z1, k.z1 - 2.1));
+
+        this.box(rear - k.x, house.height - arcadeHeight, width, center, (house.height + arcadeHeight) / 2, zc, house.plaster, this.scene, true);
+        if (house.roof === "tiles")
+          this.roof(center - (rear - k.x) / 2, center + (rear - k.x) / 2, z0, z1, house.height, 2);
+        corsoElevation(this.scene, house, width, side * k.x, zc, yaw, "street");
+        corsoElevation(this.scene, house, width, side * rear, zc, -yaw, "rear");
+        if (i === 0) corsoElevation(this.scene, house, rear - k.x, center, z1, 0, "end");
+        if (i === row.length - 1) corsoElevation(this.scene, house, rear - k.x, center, z0, Math.PI, "end");
       }
       for (const z of [k.z1 - 12, k.z1 - 32, k.z1 - 52, k.z1 - 72]) this.lamp(side * 6.6, z, 4.2);
     }
@@ -927,15 +974,21 @@ export class Museum {
     }
     // Bandstand landmark on the south lawn.
     const b = p.bandstand;
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r + 0.3, 0.5, 8), this.material("#d9d0b8"));
-    base.position.set(b.x, 0.25, b.z); base.castShadow = true; this.scene.add(base);
+    const gazebo = new Masonry(), jade = "#16675e", gilt = "#ebad4f";
+    gazebo.add(new THREE.CylinderGeometry(b.r, b.r + .3, .5, 8), 0, .25, 0, "#fff0cd");
     for (let i = 0; i < 8; i++) {
-      const angle = i * Math.PI / 4;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4, 8), this.material("#6e8171"));
-      post.position.set(b.x + Math.cos(angle) * (b.r - 0.4), 2.5, b.z + Math.sin(angle) * (b.r - 0.4)); this.scene.add(post);
+      const angle = i * Math.PI / 4, radius = b.r - .4;
+      gazebo.add(new THREE.CylinderGeometry(.12, .16, 4, 8), Math.sin(angle) * radius, 2.5, Math.cos(angle) * radius, jade);
+      const a = angle + Math.PI / 8;
+      const arch = new THREE.TorusGeometry(radius * Math.sin(Math.PI / 8), .095, 5, 12, Math.PI).scale(1, .68, 1);
+      gazebo.add(arch, Math.sin(a) * 2.96, 3.57, Math.cos(a) * 2.96, gilt, 0, 0, a);
     }
-    const dome = new THREE.Mesh(new THREE.ConeGeometry(b.r + 0.4, 2.2, 8), this.material("#587a77"));
-    dome.position.set(b.x, 5.6, b.z); dome.castShadow = true; this.scene.add(dome);
+    gazebo.add(new THREE.CylinderGeometry(b.r + .46, b.r + .46, .24, 8), 0, 4.5, 0, gilt);
+    gazebo.add(new THREE.CylinderGeometry(.72, b.r + .4, 1.88, 8), 0, 5.55, 0, jade);
+    gazebo.add(new THREE.CylinderGeometry(.58, .58, .65, 8), 0, 6.8, 0, "#fff0cd");
+    gazebo.add(new THREE.ConeGeometry(.98, .87, 8), 0, 7.54, 0, jade);
+    gazebo.add(new THREE.SphereGeometry(.22, 8, 6), 0, 8, 0, gilt);
+    gazebo.finish(this.scene).position.set(b.x, 0, b.z);
     this.obstacles.push({ x: b.x, z: b.z, rx: b.r + 0.3, rz: b.r + 0.3, round: true });
     // Trees, beds and benches keep clear of the display sightlines.
     const spots: [number, number, number][] = [[-58, -14, 1.2], [-26, -14, 1.1], [-58, -58, 1.3], [-26, -58, 1.2], [-34, -50, 1.1], [-56, -34, 1.0], [-26, -40, 1.1], [-50, -20, 1.0]];
@@ -955,7 +1008,7 @@ export class Museum {
     for (const side of [-1, 1]) this.wall(mk.x0 - 0.3, mk.x0 + 0.3, side > 0 ? c.corso.passageZ + 3 : mk.z0, side > 0 ? mk.z1 : c.corso.passageZ - 3, 2.4, "#d5c6a6");
     this.wall(mk.x0, mk.x1, mk.z0 - 0.3, mk.z0 + 0.3, 2.4, "#d5c6a6"); this.wall(mk.x0, mk.x1, mk.z1 - 0.3, mk.z1 + 0.3, 2.4, "#d5c6a6");
     this.wall(mk.x1 - 0.3, mk.x1 + 0.3, mk.z0, mk.z1, 2.4, "#d5c6a6");
-    const stallColors = ["#a26055", "#748c76", "#c09c56", "#7395a1", "#a77d93", "#bf805e"];
+    const stallColors = ["#217d48", "#c65127", "#176b99", "#825583", "#cc384b", "#0c8983"];
     const slots = DISTRICTS[12].slots;
     slots.forEach((p, slot) => {
       const g = new THREE.Group();
@@ -965,11 +1018,48 @@ export class Museum {
       this.box(7.2, 0.2, 3, 0.85, 0.1, -1.5, "#b7a181", g);
       this.box(7.2, 1.15, 0.8, 0.85, 0.65, -2.2, "#95734e", g);
       for (const x of [-2.6, 4.3]) for (const z of [-0.6, -2.8]) this.box(0.11, 6.2, 0.11, x, 3.1, z, "#8d7050", g);
+      // Mount each maker's wares above the canvas. Match by exhibit, since
+      // the order of the market missions differs from the order of the stalls.
+      const word = this.options.exhibits.find(e => e.room === 12 && e.slot === slot)?.word;
+      const crest = new Masonry(), cream = "#ffedbc", gold = "#ffb32e";
       for (let stripe = 0; stripe < 12; stripe++) {
-        const roof = this.box(0.62, 0.09, 3.7, -2.55 + stripe * 0.62, 6.15, -1.55, stripe % 2 ? "#f4e3bf" : color, g);
-        roof.rotation.x = -0.09;
-        this.box(0.62, 0.3, 0.08, -2.55 + stripe * 0.62, 5.86, 0.29, stripe % 2 ? "#f4e3bf" : color, g);
+        const x = (stripe - 5.5) * .62, cloth = stripe % 2 ? cream : color;
+        crest.box(.62, .09, 3.7, x, -.15, -1.15, cloth, 0, .09);
+        crest.box(.62, .3, .08, x, -.44, .69, cloth);
       }
+      crest.box(3.2, .29, 1.3, 0, -.16, 0, color);
+      crest.box(3.3, .1, 1.4, 0, 0, 0, gold);
+      if (word === "mineral") {
+        for (const i of [-1, 1, 0]) {
+          crest.add(new THREE.SphereGeometry(1, 12, 8).scale(.48, 1.12, .28), i * .65, i ? .88 : 1.12, i ? 0 : .27, i ? "#378037" : "#89bd35", -i * .81);
+          crest.box(.07, 1.44, .07, i * .65, i ? .88 : 1.12, i ? .22 : .49, "#d9e971", -i * .81);
+        }
+      } else if (word === "texture") {
+        crest.add(new THREE.SphereGeometry(1, 16, 10).scale(1.58, .79, .66), 0, .76, 0, "#ed8a22");
+        for (const x of [-.71, 0, .71]) crest.add(new THREE.SphereGeometry(1, 8, 6).scale(.12, .44, .13), x, 1.07, x ? .46 : .55, cream, -.47);
+      } else if (word === "surface") {
+        for (const x of [-.91, .91]) crest.add(new THREE.TorusGeometry(.4, .11, 6, 16), x, 1.27, 0, gold);
+        crest.add(new THREE.SphereGeometry(.95, 16, 10), 0, .95, 0, color);
+        crest.add(new THREE.CylinderGeometry(.96, .96, .22, 16), 0, .95, 0, cream);
+        crest.add(new THREE.CylinderGeometry(.48, .41, .56, 16), 0, 1.88, 0, color);
+        crest.add(new THREE.CylinderGeometry(.6, .6, .16, 16), 0, 2.16, 0, gold);
+      } else if (word === "formation") {
+        for (const x of [-1.12, 1.12]) crest.box(.67, .84, .84, x, .45, 0, "#bf896d");
+        for (let i = -3; i <= 3; i++) {
+          const a = i * Math.PI / 7;
+          crest.box(.51, i ? .68 : .88, .86, Math.sin(a) * 1.13, .86 + Math.cos(a) * 1.13, 0, i % 2 ? "#d09a73" : cream, -a);
+        }
+      } else if (word === "structure") {
+        for (const x of [-.69, .69]) crest.box(1.04, 1, .91, x, .54, 0, x < 0 ? "#2285b8" : color);
+        crest.box(2.74, .46, .95, 0, 1.25, 0, gold);
+        crest.add(new THREE.ConeGeometry(1.39, 1, 4), 0, 1.98, 0, color, 0, 0, Math.PI / 4);
+      } else if (word === "durable") {
+        for (const x of [-.76, .76]) for (const z of [-.42, .42]) crest.box(.24, 1.62, .24, x, .81, z, "#934928", x * .25);
+        crest.box(1.65, .19, .19, 0, .64, .42, gold);
+        crest.add(new THREE.CylinderGeometry(1.22, 1.22, .38, 18), 0, 1.66, 0, color);
+        crest.add(new THREE.CylinderGeometry(1.14, 1.23, .15, 18), 0, 1.9, 0, gold);
+      }
+      crest.finish(g).position.set(.85, 6.3, -.4);
       for (let crate = 0; crate < 3; crate++) {
         const x = -1.65 + crate * 2.3;
         this.box(1.7, 0.45, 0.7, x, 1.35, -2.2, "#b18b54", g);
@@ -1015,16 +1105,15 @@ export class Museum {
     for (const x of [-22, 22]) for (const z of [-78, -102]) this.lamp(x, z, 4.4);
     for (const x of [-12, 12]) { this.bench(x, -76, Math.PI); this.bench(x, -104, 0); }
     for (const side of [-1, 1]) this.tree(side * 26, -104, 1.6, 40 + side, false);
-    this.building(c.palazzo, 10, "#dcc19a", { side: "east", z: c.palazzo.door.z, width: 6 }, "tiles", 7);
-    this.building(c.guildhall, 10, "#e5d3b3", { side: "west", z: c.guildhall.door.z, width: 6 }, "tiles", 7);
+    this.building("palazzo", c.palazzo, { side: "east", z: c.palazzo.door.z, width: 6 });
+    this.building("guildhall", c.guildhall, { side: "west", z: c.guildhall.door.z, width: 6 });
     this.districtSign(10, c.palazzo.x1 + 0.95, 6.4, c.palazzo.door.z, Math.PI / 2, 5.4);
     this.districtSign(2, c.guildhall.x0 - 0.95, 6.4, c.guildhall.door.z, -Math.PI / 2, 5.4);
-    this.districtSign(6, c.townHall.x0 - 0.95, 6.4, c.townHall.door.z, -Math.PI / 2, 5.4);
-    this.districtSign(8, c.inn.x1 + 0.95, 6.4, c.inn.door.z, Math.PI / 2, 5.4);
     // Chandeliers in the two grand halls.
     for (const hall of [c.palazzo, c.guildhall]) {
       const x = (hall.x0 + hall.x1) / 2, z = (hall.z0 + hall.z1) / 2;
-      this.box(0.1, 2, 0.1, x, 8.9, z, "#9b7b40");
+      const ceiling = hall === c.palazzo ? landmarks.palazzo.height : landmarks.guildhall.height;
+      this.box(.1, ceiling - 7.6, .1, x, (ceiling + 7.6) / 2, z, "#9b7b40");
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.055, 6, 24), this.material("#b08a44", 0.3, 0.5));
       ring.rotation.x = Math.PI / 2; ring.position.set(x, 7.6, z); this.scene.add(ring);
       for (let i = 0; i < 10; i++) {
@@ -1037,13 +1126,12 @@ export class Museum {
 
   private buildCathedral() {
     const c = CITY, ca = c.cathedral, x0 = -ca.x, x1 = ca.x;
-    this.building({ x0, x1, z0: ca.z0, z1: ca.z1 }, 14, "#e9dcc4", { side: "south", x: 0, width: ca.door * 2 }, "flat");
+    this.building("cathedral", { x0, x1, z0: ca.z0, z1: ca.z1 }, { side: "south", x: 0, width: ca.door * 2 });
     // Nave columns, tall windows, and the dome over the crossing.
     for (const x of [-12, 12]) for (const z of [-118, -126, -134, -142]) this.column(x, z, 12, 0.5, "#eadeca");
-    for (const side of [-1, 1]) for (const z of [-118, -130, -142]) this.window(side * (ca.x + 0.62), 8, z, 1.4, 5, side > 0 ? Math.PI / 2 : -Math.PI / 2);
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 4, 32), this.material("#e9dcc4"));
     drum.position.set(0, 16.3, -130); drum.castShadow = true; this.scene.add(drum);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(9.4, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), this.material("#8c9a8a", 0.5, 0.2));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(9.4, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), this.material("#238789", 0.5, 0.2));
     dome.position.set(0, 18.3, -130); dome.castShadow = true; this.scene.add(dome);
     const lanternTop = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 3, 12), this.material("#e9dcc4"));
     lanternTop.position.set(0, 28.5, -130); this.scene.add(lanternTop);
@@ -1057,18 +1145,18 @@ export class Museum {
     for (const side of [-1, 1]) {
       const tower = new THREE.Mesh(new THREE.BoxGeometry(5, 22, 5), this.material("#e9dcc4"));
       tower.position.set(side * 16, 11, ca.z1 - 2); tower.castShadow = true; this.scene.add(tower);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(3.6, 4, 4), this.tiles);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(3.92, 4, 4), this.material(landmarks.cathedral.trim));
       cap.rotation.y = Math.PI / 4; cap.position.set(side * 16, 24, ca.z1 - 2); this.scene.add(cap);
     }
-    this.districtSign(5, 0, 7.4, ca.z1 + 0.95, 0, 7);
-    this.districtSign(13, c.cistern.x0 - 0.95, 6.2, c.cistern.door.z, -Math.PI / 2, 5.4);
+    this.districtSign(5, 0, 6.65, ca.z1 + 0.95, 0, 7);
   }
 
   private buildCistern() {
     const c = CITY, ci = c.cistern;
-    this.building(ci, 7, "#8e8c7c", { side: "west", z: ci.door.z, width: 6 }, "flat");
-    this.ground(ci.x0, ci.x1, ci.z0, ci.z1, this.material("#6d6e62"), 0.02);
-    for (const x of [ci.x0 + 8, ci.x0 + 20]) for (const z of [ci.z0 + 8, ci.z0 + 16, ci.z0 + 24]) this.column(x, z, 7, 0.45, "#7a7b6e");
+    this.building("cistern", ci, { side: "west", z: ci.door.z, width: 6 });
+    this.districtSign(13, ci.x0 - 0.95, 5.75, ci.door.z, -Math.PI / 2, 5.4);
+    this.ground(ci.x0, ci.x1, ci.z0, ci.z1, this.material("#426273"), 0.02);
+    for (const x of [ci.x0 + 8, ci.x0 + 20]) for (const z of [ci.z0 + 8, ci.z0 + 16, ci.z0 + 24]) this.column(x, z, 7, 0.45, "#458f99");
     for (const [x, z] of [[ci.x0 + 4, ci.z0 + 4], [ci.x1 - 4, ci.z0 + 4], [ci.x0 + 4, ci.z1 - 4], [ci.x1 - 4, ci.z1 - 4]] as const) {
       this.box(0.32, 1.35, 0.32, x, 0.675, z, "#4d5551");
       const glass = this.box(0.24, 0.35, 0.24, x, 1.32, z, "#efd29a");
@@ -1077,7 +1165,7 @@ export class Museum {
     }
     const light = new THREE.PointLight("#ffd99e", 22, 40, 1.6);
     light.position.set((ci.x0 + ci.x1) / 2, 5, (ci.z0 + ci.z1) / 2); this.scene.add(light);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 10), new THREE.MeshStandardMaterial({ color: "#3f5d63", roughness: 0.2, metalness: 0.4 }));
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 10), new THREE.MeshStandardMaterial({ color: "#278e9a", roughness: 0.2, metalness: 0.4 }));
     pool.rotation.x = -Math.PI / 2; pool.position.set((ci.x0 + ci.x1) / 2, 0.03, (ci.z0 + ci.z1) / 2); this.scene.add(pool);
     this.box(6.4, 0.3, 0.3, (ci.x0 + ci.x1) / 2, 0.15, (ci.z0 + ci.z1) / 2 - 5.1, "#5f6058"); this.box(6.4, 0.3, 0.3, (ci.x0 + ci.x1) / 2, 0.15, (ci.z0 + ci.z1) / 2 + 5.1, "#5f6058");
     this.box(0.3, 0.3, 10.4, (ci.x0 + ci.x1) / 2 - 3.1, 0.15, (ci.z0 + ci.z1) / 2, "#5f6058"); this.box(0.3, 0.3, 10.4, (ci.x0 + ci.x1) / 2 + 3.1, 0.15, (ci.z0 + ci.z1) / 2, "#5f6058");
@@ -1164,14 +1252,30 @@ export class Museum {
     const c = CITY;
     // Bell tower beyond the last bridge, and the observatory on its hill outside the walls.
     const bt = c.bellTower;
-    this.box(6, 30, 6, bt.x, 15, bt.z, "#e2d3b4", this.scene, true);
-    for (const side of [-1, 1]) {
-      this.box(0.4, 4, 2.6, bt.x + side * 2.8, 27, bt.z, "#e2d3b4"); this.box(2.6, 4, 0.4, bt.x, 27, bt.z + side * 2.8, "#e2d3b4");
+    const stone = "#ffe6bc", copper = "#246a69", brass = "#efa636";
+    // Leave the bell chamber open on all four sides above the clock.
+    this.box(6, 23, 6, bt.x, 11.5, bt.z, "#bc4d32", this.scene, true);
+    const tower = new Masonry();
+    for (const dx of [-2.65, 2.65]) for (const dz of [-2.65, 2.65]) {
+      tower.box(.85, 30, .85, dx, 15, dz, stone);
+      tower.box(1.22, .56, 1.22, dx, 29.3, dz, stone);
     }
-    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, 1.8, 12), this.material("#b08a44", 0.35, 0.6));
-    bell.position.set(bt.x, 27.5, bt.z); this.scene.add(bell);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(4.6, 4.4, 4), this.tiles);
-    cap.rotation.y = Math.PI / 4; cap.position.set(bt.x, 32.2, bt.z); this.scene.add(cap);
+    for (const y of [8, 16.8, 23, 29.8]) {
+      tower.box(6.9, .46, 6.9, 0, y, 0, stone);
+      tower.box(6.45, .2, 6.45, 0, y - .33, 0, copper);
+    }
+    for (const x of [-.74, .74]) {
+      tower.box(.88, 3, .14, x, 12.5, 3, "#452e35");
+      tower.add(new THREE.CircleGeometry(.44, 12, 0, Math.PI), x, 14, 3.06, "#452e35");
+    }
+    tower.add(new THREE.TorusGeometry(1.73, .16, 6, 32), 0, 20, 3.06, brass);
+    tower.box(.28, 1.7, .28, 0, 29, 0, "#533226");
+    tower.add(new THREE.CylinderGeometry(.74, 1.44, 2.4, 16), 0, 27.1, 0, brass);
+    tower.add(new THREE.CylinderGeometry(1.43, 1.74, .43, 16), 0, 25.78, 0, brass);
+    tower.add(new THREE.SphereGeometry(.41, 10, 6), 0, 25.36, 0, "#a4632a");
+    tower.add(new THREE.ConeGeometry(5.2, 6.6, 4), 0, 33.24, 0, copper, 0, 0, Math.PI / 4);
+    tower.add(new THREE.SphereGeometry(.56, 10, 8), 0, 36.67, 0, brass);
+    tower.finish(this.scene).position.set(bt.x, 0, bt.z);
     const clock = this.canvasTexture(256, 256, (ctx) => {
       ctx.fillStyle = "#f7f0da"; ctx.beginPath(); ctx.arc(128, 128, 110, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#5b5340"; ctx.lineWidth = 8; ctx.stroke();
@@ -1182,10 +1286,21 @@ export class Museum {
     const face = this.panel(clock, 3.6, 3.6, bt.x, 20, bt.z + 3.02); face.rotation.y = 0;
     const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), this.material("#9ead8d"));
     hill.position.set(c.observatory.x, -14, c.observatory.z); hill.scale.set(70, 34, 60); this.scene.add(hill);
-    const obs = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.4, 8, 24), this.material("#f0e6d0"));
-    obs.position.set(c.observatory.x, 22, c.observatory.z); this.scene.add(obs);
-    const obsDome = new THREE.Mesh(new THREE.SphereGeometry(5.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), this.material("#b8bfbf", 0.4, 0.5));
-    obsDome.position.set(c.observatory.x, 26, c.observatory.z); this.scene.add(obsDome);
+    // A midnight-blue dome with a brass refractor silhouetted against the sky.
+    const obs = new Masonry(), enamel = "#263865";
+    obs.add(new THREE.CylinderGeometry(5, 5.4, 8, 24), 0, 22, 0, stone);
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6;
+      obs.box(1.03, 2.95, .38, Math.sin(angle) * 5.08, 22.9, Math.cos(angle) * 5.08, enamel, 0, 0, angle);
+    }
+    obs.add(new THREE.CylinderGeometry(5.8, 5.4, .9, 24), 0, 25.32, 0, enamel);
+    obs.add(new THREE.CylinderGeometry(5.8, 5.8, .36, 24), 0, 25.93, 0, brass);
+    obs.add(new THREE.SphereGeometry(5.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0, 26, 0, enamel);
+    obs.add(new THREE.TorusGeometry(5.2, .2, 6, 32, Math.PI), 0, 26, 0, brass);
+    const tilt = Math.PI / 3;
+    for (const [distance, radius, length, color] of [[6.6, 1.12, 6, brass], [5, 1.69, .85, stone], [9.55, 1.45, 1.12, enamel], [10.14, 1.17, .24, "#7fc8db"]] as const)
+      obs.add(new THREE.CylinderGeometry(radius, radius, length, 16), distance * Math.sin(tilt), 26 + distance * Math.cos(tilt), 0, color, -tilt);
+    obs.finish(this.scene).position.set(c.observatory.x, 0, c.observatory.z);
     for (let i = 0; i < 14; i++) {
       const hillock = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), this.material(["#9ead8d", "#899e87", "#b2bca0"][i % 3]));
       hillock.position.set(-160 + i * 26, -8, c.observatory.z - 90 - (i % 3) * 30);
@@ -1546,11 +1661,11 @@ export class Museum {
   }
 
   private buildZone(zone: Zone) {
-    const { width: w, depth: d } = ROOT_ROOM;
+    const { depth: d } = ROOT_ROOM;
     const index = zone.room, room = this.options.rooms[index], house = room.house!;
     const root = { display: house.display, translations: house.translations, meaning: house.note, origin: house.note, words: house.words };
-    const origin = rootRoomTransform(index), style = houseStyle(index);
-    const h = style === "shop" ? ROOT_ROOM.height : 5.6;
+    const origin = rootRoomTransform(index), design = townhouseDesign(index);
+    const { height: h, wood: trim } = design;
     // The zone group sits at the world origin: the house shell is transformed inside it,
     // while displays keep the world placements shared with the map and navigation.
     const zoneGroup = new THREE.Group();
@@ -1560,68 +1675,28 @@ export class Museum {
     zoneGroup.add(hall);
     zone.group = zoneGroup;
     this.activeZone = zone;
-    const tint = new THREE.Color(room.color);
-    const wall = `#${tint.clone().lerp(new THREE.Color("#f2ede1"), 0.66).getHexString()}`;
-    const facade = `#${tint.clone().lerp(new THREE.Color("#e8c9a0"), 0.5).getHexString()}`;
-    const trim = `#${tint.clone().lerp(new THREE.Color("#5b5340"), 0.35).getHexString()}`;
-    this.box(9, .035, origin.setback + 1, 0, -.015, d / 2 + origin.setback / 2, "#d5cdb7", hall);
-    this.box(w, 0.12, d, 0, -0.06, 0, "#d9d3bf", hall);
-    this.box(4, 0.014, d, 0, 0.012, 0, "#e9e3d2", hall);
-    for (let z = -d / 2 + 2; z < d / 2; z += 2) this.box(w, 0.009, 0.025, 0, 0.02, z, "#c9c2ad", hall);
-    for (let x = -w / 2 + 2; x < w / 2; x += 2) this.box(0.025, 0.009, d, x, 0.02, 0, "#c9c2ad", hall);
-    this.box(w + 0.3, h, 0.3, 0, h / 2, -d / 2, wall, hall);
-    for (const side of [-1, 1]) {
-      this.box(0.3, h, d, side * w / 2, h / 2, 0, wall, hall);
-      this.box(3.3, h, 0.3, side * (w / 2 - 1.5), h / 2, d / 2, facade, hall);
-      this.box(0.1, 0.2, d, side * (w / 2 - 0.18), 0.1, 0, "#b5a07e", hall);
-      this.box(0.34, h, 0.5, side * 4.9, h / 2, d / 2, "#e1d8c6", hall);
-    }
-    // Arched front: a lintel over the wide opening, a tiled coping or a full roof.
-    this.box(10.6, h - 5.3, 0.34, 0, h - (h - 5.3) / 2, d / 2, facade, hall);
-    this.box(11.4, 0.4, 0.5, 0, 5.1, d / 2, "#c9b691", hall);
-    this.box(w, 0.2, 0.1, 0, 0.1, -d / 2 + 0.2, "#b5a07e", hall);
-    if (style === "shop") {
-      this.box(w, 0.2, d, 0, h + 0.1, 0, "#f3efe2", hall);
+    buildTownhouse(hall, design, origin.setback);
+    if (design.shop) {
       const sky = this.box(6, 0.06, 6, 0, h - 0.03, 0, "#dbe9e5", hall);
       sky.material = this.material("#dbe9e5").clone();
       sky.material.emissive.set("#dbe9e5");
       sky.material.emissiveIntensity = 0.4;
-      for (const z of [-4.7, 4.7]) this.box(w, 0.22, 0.16, 0, h - 0.11, z, "#bfa581", hall);
-      const roofMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 0.35, d + 1), this.tiles);
-      roofMesh.position.set(0, h + 0.4, 0); roofMesh.castShadow = true; hall.add(roofMesh);
-      const ridge = new THREE.Mesh(new THREE.ConeGeometry(w * 0.7, 2, 4), this.tiles);
-      ridge.scale.z = d / w; ridge.rotation.y = Math.PI / 4; ridge.position.set(0, h + 1.5, 0); hall.add(ridge);
       for (const x of [-5.5, 5.5]) for (const z of [-3.5, 3.5]) {
         const light = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), new THREE.MeshBasicMaterial({ color: "#fff2c7" }));
         light.rotation.x = Math.PI / 2;
         light.position.set(x, h - 0.01, z);
         hall.add(light);
       }
-      for (const dx of [-5.5, 5.5]) {
-        const shutterWindow = this.box(1.2, 1.5, 0.08, dx, h - 1.8, d / 2 + 0.2, "#f6ecc9", hall);
-        shutterWindow.material = this.material("#f6ecc9").clone(); shutterWindow.material.emissive.set("#f3e2b0"); shutterWindow.material.emissiveIntensity = 0.4;
-        for (const side of [-1, 1]) this.box(0.55, 1.5, 0.06, dx + side * 0.9, h - 1.8, d / 2 + 0.2, "#587a77", hall);
-      }
     } else {
-      // Courtyard: open to the sky, tiled copings, vines at the corners.
-      for (const [bw, bd, bx, bz] of [[w + 0.9, 0.9, 0, -d / 2], [0.9, d + 0.9, -w / 2, 0], [0.9, d + 0.9, w / 2, 0]] as const) {
-        const coping = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.3, bd), this.tiles);
-        coping.position.set(bx, h + 0.15, bz); hall.add(coping);
-      }
-      this.box(11.6, 0.3, 0.9, 0, h + 0.15, d / 2, "#b8653f", hall);
       for (const [x, z] of [[-6.6, -5.6], [6.6, -5.6]] as const) {
         const vine = this.botany.pottedPlant(index + Math.round(x));
         vine.position.set(x, 0, z); vine.scale.setScalar(1.3); hall.add(vine);
-      }
-      for (let i = 0; i < 10; i++) {
-        const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.28, 6), this.material("#7f9a6a"));
-        leaf.position.set(-w / 2 + 0.2, 2.5 + (i % 5) * 0.55, -6 + i * 0.9); leaf.rotation.y = Math.PI / 2; hall.add(leaf);
       }
     }
     // A flush floor inlay keeps the house information below every painting sightline.
     const floorInfo = this.canvasTexture(1536, 1024, (ctx) => {
       ctx.fillStyle = "#eee7d5"; ctx.fillRect(0, 0, 1536, 1024);
-      ctx.fillStyle = room.color; ctx.fillRect(28, 28, 1480, 968);
+      ctx.fillStyle = trim; ctx.fillRect(28, 28, 1480, 968);
       ctx.fillStyle = "#eee7d5"; ctx.fillRect(42, 42, 1452, 940);
       ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.strokeRect(60, 60, 1416, 904);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1634,7 +1709,7 @@ export class Museum {
       ctx.fillText(root.display, 768, 285, 1300);
       ctx.fillStyle = "#354638"; ctx.font = '500 64px "DM Sans", sans-serif';
       ctx.fillText(root.translations[this.options.locale] || room.root?.meaning || root.meaning, 768, 445, 1290);
-      ctx.strokeStyle = room.color; ctx.lineWidth = 3;
+      ctx.strokeStyle = trim; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(568, 515); ctx.lineTo(968, 515); ctx.stroke();
       // Origins and the family list wrap instead of squeezing six words onto a line.
       ctx.fillStyle = "#635f4d"; ctx.font = '38px "DM Sans", sans-serif';
@@ -1646,7 +1721,7 @@ export class Museum {
     floorPlaque.rotation.x = -Math.PI / 2;
     floorPlaque.userData.floorInfo = index;
     const sign = this.canvasTexture(1024, 200, (ctx) => {
-      ctx.fillStyle = room.color; ctx.fillRect(0, 0, 1024, 200);
+      ctx.fillStyle = trim; ctx.fillRect(0, 0, 1024, 200);
       ctx.strokeStyle = "#e6dcbd"; ctx.lineWidth = 3; ctx.strokeRect(16, 16, 992, 168);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = "#faf5e7"; ctx.font = `italic 500 ${house.display.length > 12 ? 44 : 84}px "Cormorant Garamond", serif`;
@@ -1656,7 +1731,7 @@ export class Museum {
       ctx.fillStyle = "#dfd6b4"; ctx.font = '24px "DM Sans", sans-serif';
       ctx.fillText(`${translate(house.kind === "root" ? "ROOT FAMILY" : "TOWNHOUSE", this.options.locale)} · ${root.words.length} ${translate("words", this.options.locale)}`, 560, 130, 430);
     }, true);
-    this.panel(sign, 5.6, 1.1, 0, h - 0.7, d / 2 + 0.18, hall);
+    this.panel(sign, 6.16, 1.2, 0, h - 1.02, d / 2 + .34, hall);
     zone.marks = this.houseMarks(hall, h, d);
     this.applyPlaceState(zone);
     for (const [exhibitIndex, exhibit] of this.options.exhibits.entries())
@@ -1687,7 +1762,7 @@ export class Museum {
       }
       const star = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false }),
         new THREE.MeshStandardMaterial({ color: "#e0b040", metalness: 0.6, roughness: 0.3, emissive: "#b8871f", emissiveIntensity: 0.35 }));
-      star.position.set(side * 3.25, h - 0.7, d / 2 + 0.2); star.visible = false; hall.add(star); stars.push(star);
+      star.position.set(side * 3.57, h - 1.02, d / 2 + .33); star.visible = false; hall.add(star); stars.push(star);
     }
     return { glass, stars };
   }
@@ -1799,7 +1874,7 @@ export class Museum {
 
   /** Friendship hearts on each resident's sign. */
   setFriendship(levels: Record<string, number>) {
-    for (const [id, redraw] of this.residentBadges) if ((levels[id] ?? 0) !== (this.friendship[id] ?? 0)) { this.friendship[id] = levels[id] ?? 0; redraw(); }
+    for (const [id, { redraw }] of this.residentBadges) if ((levels[id] ?? 0) !== (this.friendship[id] ?? 0)) { this.friendship[id] = levels[id] ?? 0; redraw(); }
     // A first finished favour leaves a gift beside the resident.
     for (const resident of RESIDENTS) {
       const group = this.residentGroups.get(resident.id);
@@ -2000,7 +2075,7 @@ export class Museum {
     const first = hits.find(
       (hit) =>
         hit.object.userData.gameAnswer ||
-        hit.object.userData.residentId ||
+        (hit.object.userData.residentId && hit.object.visible) ||
         hit.object.userData.challengeAnswer ||
         hit.object.userData.skyWord ||
         hit.object.userData.guide ||
@@ -2078,7 +2153,11 @@ export class Museum {
       this.options.onHover(null);
     }
   }
-  setResidentsEnabled(enabled: boolean) { this.residentsEnabled = enabled; }
+  setResidentsEnabled(enabled: boolean) {
+    this.residentsEnabled = enabled;
+    for (const { sign } of this.residentBadges.values()) sign.visible = enabled;
+    this.needsRender = true;
+  }
 
   visitResident(id: string) {
     const resident = RESIDENTS.find(npc => npc.id === id);
@@ -2096,34 +2175,8 @@ export class Museum {
       this.residentGroups.set(resident.id, group);
       group.position.set(resident.x, 0, resident.z); group.rotation.y = resident.yaw;
       this.scene.add(group);
-      const part = (geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
-        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: .85 }));
-        mesh.position.set(x, y, z); mesh.castShadow = true; group.add(mesh); return mesh;
-      };
-      for (const x of [-.18, .18]) {
-        part(new THREE.CylinderGeometry(.1, .12, .65, 10), "#655b49", x, .43, 0);
-        part(new THREE.SphereGeometry(.15, 10, 8), "#3c483d", x, .13, .09).scale.set(1, .6, 1.5);
-        if (x < 0) {
-          const arm = part(new THREE.CylinderGeometry(.09, .11, .65, 10), resident.color, x * 2.3, 1.23, .03);
-          arm.rotation.z = -.18;
-          part(new THREE.SphereGeometry(.11, 10, 8), "#c9976c", x * 2.5, .91, .03);
-        }
-      }
-      // The right arm hangs from a shoulder pivot so the resident can wave.
-      const shoulder = new THREE.Group(); shoulder.position.set(.36, 1.52, .03); shoulder.rotation.z = .18; group.add(shoulder);
-      for (const [geometry, color, y] of [[new THREE.CylinderGeometry(.09, .11, .65, 10), resident.color, -.3], [new THREE.SphereGeometry(.11, 10, 8), "#c9976c", -.64]] as const) {
-        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: .85 }));
-        mesh.position.y = y; mesh.castShadow = true; shoulder.add(mesh);
-      }
-      part(new THREE.CylinderGeometry(.28, .36, .92, 16), resident.color, 0, 1.15, 0);
-      part(new THREE.SphereGeometry(.28, 18, 12), "#c9976c", 0, 1.87, 0);
-      for (const x of [-.095, .095]) part(new THREE.SphereGeometry(.026, 8, 6), "#343c32", x, 1.91, .254);
-      part(new THREE.SphereGeometry(.045, 8, 6), "#b47f58", 0, 1.85, .28);
-      const hat = residentHat(resident);
-      part(new THREE.CylinderGeometry(.37, .37, .07, 20), hat, 0, 2.11, 0);
-      part(new THREE.CylinderGeometry(.22, .27, .17, 18), hat, 0, 2.22, 0);
-      const book = part(new THREE.BoxGeometry(.35, .42, .12), "#e9d8ab", .34, 1.04, .25);
-      book.rotation.z = -.2;
+      const person = buildPerson(group, resident.id, resident.color);
+      this.shadow(resident.x, resident.z, 1.54, 1.1);
       const badge = this.canvasTexture(512, 256, ctx => {
         ctx.fillStyle = "#fcf5df"; ctx.beginPath(); ctx.roundRect(4, 4, 504, 226, 30); ctx.fill();
         ctx.fillStyle = resident.color; ctx.textAlign = "center";
@@ -2132,12 +2185,13 @@ export class Museum {
         ctx.font = '400 34px "DM Sans", sans-serif';
         ctx.fillText(`${level ? `${"♥".repeat(Math.min(level, 5))}  ` : ""}${translate("Vocab chat", this.options.locale)}`, 256, 165);
       }, true);
-      this.residentBadges.set(resident.id, this.localizedTextures[this.localizedTextures.length - 1]);
       const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: badge, depthTest: true }));
+      sign.visible = this.residentsEnabled;
+      this.residentBadges.set(resident.id, { sign, redraw: this.localizedTextures[this.localizedTextures.length - 1] });
       sign.position.set(0, 2.92, 0); sign.scale.set(1.8, .9, 1); group.add(sign);
       group.traverse(object => { object.userData.residentId = resident.id; });
       // Residents breathe, turn to greet a visitor who comes close, and wave within chatting distance.
-      let facing = resident.yaw, raise = .18;
+      let facing = resident.yaw;
       const phase = resident.x * .37;
       this.life.add({ x: resident.x, z: resident.z, reach: 45, update: (t, dt, viewer) => {
         const distance = Math.hypot(viewer.x - resident.x, viewer.z - resident.z);
@@ -2145,7 +2199,6 @@ export class Museum {
         const turn = Math.atan2(Math.sin(goal - facing), Math.cos(goal - facing));
         facing += turn * Math.min(1, dt * 3);
         group.rotation.y = facing;
-        group.scale.y = 1 + Math.sin(t * 1.6 + phase) * .012;
         // A resident who just received a favour hops for joy once the visitor is back in the city.
         const cheer = this.cheers.get(resident.id);
         if (cheer?.pending) { cheer.pending = false; cheer.from = t; }
@@ -2153,8 +2206,7 @@ export class Museum {
         if (cheer && !hop && t - cheer.from >= 2.6) this.cheers.delete(resident.id);
         group.position.y = hop;
         const waving = (distance < 5.5 && this.residentsEnabled) || hop > 0;
-        raise += ((waving ? 2.55 : .18) - raise) * Math.min(1, dt * 5);
-        shoulder.rotation.z = raise + (waving ? Math.sin(t * 7) * .35 : 0);
+        person.update(t, dt, waving);
         sign.position.y = 2.92 + Math.sin(t * 1.3 + phase) * .05;
         const pennant = group.getObjectByName("pennant");
         if (pennant) pennant.rotation.y = Math.sin(t * 3.1 + phase) * .35;
@@ -2197,6 +2249,7 @@ export class Museum {
   setEvening(evening: boolean) {
     this.needsRender = true;
     this.evening = evening;
+    this.festiveGlow.visible = evening;
     for (const zone of this.zones) this.applyPlaceState(zone);
     for (const bulb of this.lampBulbs) bulb.emissiveIntensity = evening ? 3.2 : 1;
     for (const object of this.eveningOnly) object.visible = evening;
@@ -2292,6 +2345,8 @@ export class Museum {
     this.gameMasks = [];
     for (const floor of this.hiddenFloor) floor.visible = true;
     this.hiddenFloor = [];
+    for (const stop of this.neighbourStops) stop();
+    this.neighbourStops = [];
     this.gameGroup?.traverse(object => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();
@@ -2361,25 +2416,12 @@ export class Museum {
     (game.actors ?? []).forEach((actor, i) => {
       const neighbour = new THREE.Group(); neighbour.position.set(MARKET_CENTER.x - 1, 0, MARKET_CENTER.z - 6 + i * 6);
       neighbour.rotation.y = -Math.PI / 2; neighbour.userData.actorId = actor.id; group.add(neighbour);
-      const part = (geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
-        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: .85 }));
-        mesh.position.set(x, y, z); mesh.castShadow = true; neighbour.add(mesh); return mesh;
-      };
-      // Small wooden figures stand in the open square, away from all six paintings.
-      for (const x of [-.19, .19]) {
-        part(new THREE.CylinderGeometry(.11, .13, .6, 10), "#625747", x, .37, 0);
-        part(new THREE.SphereGeometry(.15, 12, 8), "#3d493c", x, .13, .08).scale.set(1, .6, 1.5);
-        const arm = part(new THREE.CylinderGeometry(.095, .11, .7, 10), actor.color, x * 2.2, 1.2, .07);
-        arm.rotation.z = x < 0 ? -.2 : .2;
-        part(new THREE.SphereGeometry(.11, 10, 8), "#d9ad7d", x * 2.5, .86, .07);
-      }
-      part(new THREE.CylinderGeometry(.3, .38, .95, 16), actor.color, 0, 1.15, 0);
-      part(new THREE.BoxGeometry(.48, .62, .06), "#eadbb9", 0, 1.04, .32);
-      part(new THREE.SphereGeometry(.28, 20, 14), "#d9ad7d", 0, 1.87, 0);
-      for (const x of [-.1, .1]) part(new THREE.SphereGeometry(.025, 8, 6), "#3f4134", x, 1.91, .254);
-      part(new THREE.SphereGeometry(.045, 10, 8), "#bc895d", 0, 1.85, .28);
-      part(new THREE.CylinderGeometry(.39, .39, .07, 24), i === 0 ? "#f8edd7" : actor.color, 0, 2.12, 0);
-      part(new THREE.CylinderGeometry(.23, .27, i === 0 ? .3 : .12, 20), i === 0 ? "#f8edd7" : actor.color, 0, 2.24, 0);
+      const person = buildPerson(neighbour, actor.id, actor.color);
+      const { x, z } = neighbour.position;
+      this.neighbourStops.push(this.life.add({ x, z, reach: 35, update: (t, dt, viewer) => {
+        const near = Math.hypot(viewer.x - x, viewer.z - z) < 6;
+        person.update(t, dt, actor.active && near);
+      } }));
       const badge = this.gameTexture(ctx => {
         ctx.fillStyle = actor.complete ? "#42694e" : actor.active ? "#c59b4d" : "#e5dac1"; ctx.fillRect(0, 0, 1024, 512);
         ctx.strokeStyle = "#f8efda"; ctx.lineWidth = 7; ctx.strokeRect(22, 22, 980, 468);
@@ -2671,6 +2713,7 @@ export class Museum {
     this.clearChallenge();
     this.setGame(null);
     this.life.dispose();
+    this.festiveGlow.dispose();
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
     const canvas = this.renderer.domElement;
@@ -2687,6 +2730,7 @@ export class Museum {
     window.removeEventListener("blur", this.clearInput);
     this.scene.traverse((object) => {
       if (object instanceof THREE.Sprite) object.material.dispose();
+      if (object instanceof THREE.Points && object.material === this.festiveGlow) object.geometry.dispose();
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();
         const mats = Array.isArray(object.material)

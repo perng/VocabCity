@@ -55,6 +55,10 @@
   "Mute ambience": "關閉環境音",
   "Play ambience": "播放環境音",
   "Ambience": "環境音",
+  "Music": "音樂",
+  "Mute holiday music": "關閉聖誕音樂",
+  "Play holiday music": "播放聖誕音樂",
+  "Holiday music is unavailable in this browser.": "此瀏覽器目前無法播放聖誕音樂。",
   "on": "開",
   "off": "關",
   "WORDS & ILLUSTRATIONS BY HANDY 990": "單字與插畫來自 HANDY 990",
@@ -1349,7 +1353,7 @@
   "The baker": "麵包師",
   "The furniture maker": "家具師",
   "The potter": "陶藝師",
-  "Someone in the square could use your help. Click their wooden figure, or meet them here.": "廣場上有人需要你幫忙。點選木偶人物，或從這裡走近打聲招呼。",
+  "This neighbour could use your help. Click them in the square or meet them here.": "廣場上有人需要你幫忙。點選廣場上的攤主，或從這裡走近打聲招呼。",
   "Meet this neighbour": "走近打個招呼",
   "Listen to the request": "再聽一次請求",
   "Choose a reply": "選擇回覆",
@@ -1559,6 +1563,6 @@
   "The Visitor's Guide": "城市導覽手卷",
   "Everything the city can do, unrolled in one place.": "這座城市的所有精彩功能，在此為你完整展開。",
   "Read the guide": "閱讀導覽手卷",
-  "Golden paintings, street challenges, cistern echoes and word constellations. Unroll the visitor's guide for everything.": "金色畫作、街頭挑戰、地下水宮的回音與單字星座。展開城市導覽手卷，一次看懂所有玩法。",
+  "Meet the neighbours under the Christmas lights. Tap the music note to mute the carols, or open the guide here.": "在聖誕燈飾下與居民打聲招呼。點音符圖示可關閉聖誕音樂，點這裡展開城市導覽手卷。",
   "Unroll the full visitor's guide": "展開完整的城市導覽手卷"
 }

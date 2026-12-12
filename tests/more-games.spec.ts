@@ -93,7 +93,7 @@ test('market neighbours accept a scene click, speak requests, offer specific ret
   await page.keyboard.down('w');
   try { await expect.poll(() => page.evaluate(() => (window as any).__museum.camera.position.x)).toBeGreaterThan(startX + 1); }
   finally { await page.keyboard.up('w'); }
-  // Click the first actual wooden figure, without using the conversation shortcut.
+  // Click the first 3D neighbour, without using the conversation shortcut.
   const scene = await page.evaluate(() => {
     const m = (window as any).__museum, c = m.camera, actor = m.gameGroup.children[0];
     return { x: c.position.x, y: c.position.y, z: c.position.z, pitch: c.rotation.x, yaw: c.rotation.y, ax: actor.position.x, az: actor.position.z };

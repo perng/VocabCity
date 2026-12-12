@@ -151,8 +151,11 @@ test('the city moves near the visitor, pauses behind dialogs, and residents wave
   await page.waitForTimeout(400);
   expect(await gulls()).not.toEqual(a);
   // Luca stands on the quay beside the entrance and waves at a visitor who can chat.
-  const shoulder = () => page.evaluate(() => (window as any).__museum.scene.getObjectByName('resident:sailor').children.find((c: any) => c.type === 'Group').rotation.z);
-  await expect.poll(shoulder).toBeGreaterThan(1.5);
+  const wristHeight = () => page.evaluate(() => {
+    const luca = (window as any).__museum.scene.getObjectByName('resident:sailor');
+    return luca.getObjectByName('waving-hand').getWorldPosition(luca.position.clone()).y;
+  });
+  await expect.poll(wristHeight).toBeGreaterThan(1.65);
   await page.getByRole('button', { name: 'Talk to Luca', exact: true }).click();
   const paused = await gulls();
   await page.waitForTimeout(400);

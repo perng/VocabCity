@@ -114,7 +114,7 @@ const en: Guide = {
           ["Restore the Labels", "Put the missing word labels back on their paintings."],
           ["Listen and Step", "Hear a word, then step onto its tile on the floor."],
           ["Build a Word Family", "Assemble a word from its parts, then find its painting."],
-          ["Market Missions", "Help the market's wooden stallholders with what they need."],
+          ["Market Missions", "Listen to the stallholders and find the words they need."],
           ["Memory Walk", "Study a few paintings, then recall them with the labels hidden."],
         ],
         "Some games find you on their own:",
@@ -146,6 +146,7 @@ const en: Guide = {
       title: "Sound and comfort",
       blocks: [
         [
+          ["Music", "Christmas carols play softly as you explore. They quiet down for spoken words and fall silent during videos. Tap the musical notes to turn them off or on. This browser remembers your choice."],
           ["Ambience", "Turn on the city's sound: waves on the quay, wind, the fountain, birdsong in the park, the market's murmur, bells and cistern drips. It follows you as you walk and quiets whenever a word is spoken."],
           ["Effects", "Little chimes for discoveries, answers and stamps. The Effects switch turns them off."],
           ["Reduced motion", "If your device asks for reduced motion, the city keeps still and the celebrations stay calm."],

@@ -37,6 +37,7 @@ import {
   Maximize2,
   Moon,
   Mouse,
+  Music,
   MoveUpRight,
   Pause,
   Play,
@@ -85,6 +86,7 @@ import { useExhibitAudio } from "./useExhibitAudio";
 import { YouglishPlayer, YouTubeLogo } from "./YouglishPlayer";
 import { playSfx, setSfxEnabled, useSfxEnabled } from "./sfx";
 import { Soundscape } from "./soundscape";
+import { useHolidayMusic } from "./holidayMusic";
 import { sendPostcard } from "./postcard";
 import { Celebrations, announce, celebrate } from "./Celebrations";
 import { dueReviewIds, recordMiss, recordRight, useReviewIds } from "./review";
@@ -883,9 +885,12 @@ export default function App() {
   useEffect(() => {
     museum.current?.setEvening(evening);
   }, [evening, ready]);
+  const speaking = Boolean(playback.active || gameAudio || echo?.listening);
+  const music = useHolidayMusic(videoExhibit ? 0 : speaking ? .12 : 1,
+    () => showToast(t("Holiday music is unavailable in this browser.")));
   useEffect(() => {
-    soundscapeRef.current?.setVolume(videoExhibit ? 0 : playback.active || gameAudio ? 0.25 : 0.9);
-  }, [playback.active, videoExhibit, gameAudio]);
+    soundscapeRef.current?.setVolume(videoExhibit ? 0 : speaking ? 0.25 : 0.9);
+  }, [speaking, videoExhibit, ambient]);
   useEffect(() => { soundscapeRef.current?.setPosition(pose); }, [pose]);
   useEffect(() => { soundscapeRef.current?.setEvening(evening); }, [evening]);
   useEffect(
@@ -1152,7 +1157,7 @@ export default function App() {
         {intro && ready && !error && (
           <section className="welcome-card">
             <div className="mascot-greeting">
-              <img src={assetUrl("mascot/welcome.webp")} alt={t("Handy 990 mascot waving hello")} />
+              <img src={assetUrl("portraits/mascot.webp")} alt={t("Handy 990 mascot waving hello")} />
               <span className="welcome-tag">{t("YOUR LITTLE MUSEUM GUIDE")}</span>
             </div>
             <h1>{t("Hello! Welcome to Vocab City.")}</h1>
@@ -1175,7 +1180,7 @@ export default function App() {
             <button className="text-button" onClick={() => { setIntro(false); setModal("walk"); }}><Star size={16} />{t("Today's walk")}<span>{WALK_SIZE} {t("paintings to find")}</span></button>
             <button className="text-button" onClick={launchGames}><Gamepad2 size={17} />{t("Play with words")}<ArrowRight size={15} /></button>
             <button className="welcome-news" onClick={() => setModal("guide")}>
-              <ScrollText size={14} /><span><b>{t("New in the city")}</b> {t("Golden paintings, street challenges, cistern echoes and word constellations. Unroll the visitor's guide for everything.")}</span>
+              <ScrollText size={14} /><span><b>{t("New in the city")}</b> {t("Meet the neighbours under the Christmas lights. Tap the music note to mute the carols, or open the guide here.")}</span>
             </button>
             <div className="welcome-footnote">
               <span>15 {t("LANDMARKS")} · {houses.length} √</span>
@@ -1254,9 +1259,19 @@ export default function App() {
             <span>{t("Drag to look")}</span>
           </div>
           <span className="control-divider" />
-          <button onClick={() => setModal("map")}>
+          <button onClick={() => setModal("map")} aria-label={t("Floor map")}>
             <Map size={18} />
             <span>{t("Floor map")}</span>
+          </button>
+          <span className="control-divider" />
+          <button
+            onClick={(event) => { event.stopPropagation(); music.toggle(); }}
+            aria-pressed={music.enabled}
+            aria-label={music.enabled ? t("Mute holiday music") : t("Play holiday music")}
+            title={music.enabled ? t("Mute holiday music") : t("Play holiday music")}
+          >
+            <Music size={17}>{!music.enabled && <path d="M2 2L22 22" />}</Music>
+            <span>{t("Music")} {music.enabled ? t("on") : t("off")}</span>
           </button>
           <span className="control-divider" />
           <button

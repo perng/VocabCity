@@ -89,7 +89,7 @@ export function Celebrations() {
   return <div ref={layer} className="celebrations" popover="manual">
     <p className="milestone-live" role="status" aria-live="polite">{banner ? `${banner.title}${/[.!?！。]$/.test(banner.title) ? "" : "."} ${banner.detail}` : ""}</p>
     {banner && <div key={banner.id} className="milestone-banner" aria-hidden="true">
-      <img src={assetUrl("mascot/welcome.webp")} alt="" />
+      <img src={assetUrl("portraits/mascot.webp")} alt="" />
       <strong>{banner.title}</strong>{banner.detail && <span>{banner.detail}</span>}
     </div>}
     {bursts.map((burst) => <div key={burst.id} className={`burst burst-${burst.kind}`} aria-hidden="true">

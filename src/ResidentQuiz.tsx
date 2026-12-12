@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Heart, Search, Volume2, X } from "lucide-react";
 import { useLocale } from "./i18n";
 import { useExhibitAudio } from "./useExhibitAudio";
-import { ENCOUNTERS_KEY, readEncounters, residentHat, residentRounds, type Resident } from "./residents";
+import { ENCOUNTERS_KEY, readEncounters, residentRounds, type Resident } from "./residents";
 import { playSfx } from "./sfx";
 import { announce, celebrate } from "./Celebrations";
 import { favourFound, type Friendship } from "./favours";
 import { dueReviewIds, recordMiss, recordRight } from "./review";
-import type { Exhibit } from "./types";
+import { assetUrl, type Exhibit } from "./types";
 import "./residents.css";
 
 type Mood = "idle" | "happy" | "puzzled" | "cheer";
@@ -20,21 +20,10 @@ const FAVOURS: Record<string, { ask: string; thanks: string }> = {
   historian: { ask: "My chronicle is missing three words. Look in the cathedral, the palazzo and the cistern.", thanks: "My chronicle is complete again. History thanks you." },
   librarian: { ask: "Three words are overdue at the library! They hang in the first root houses of the Old Town.", thanks: "Returned, and just in time. No late fees for you!" },
 };
-// The resident's face in the chat, drawn like the wooden figure in the square. It hops at a
-// right answer, tilts its head at a miss and cheers when the chat is done.
+// Each portrait strip uses the same model and outfit as the neighbour in the city.
 export function ResidentAvatar({ resident, mood }: { resident: Resident; mood: Mood }) {
-  const smile = mood === "idle" ? "M25 45q5 3 10 0" : mood === "puzzled" ? "M26 46q4-1.5 8 0" : "M23 43q7 7 14 0";
-  return <svg className="resident-avatar" data-mood={mood} viewBox="0 0 60 70" aria-hidden="true">
-    <path d="M8 70q0-17 22-17t22 17z" fill={resident.color} />
-    <circle cx="30" cy="36" r="15" fill="#c9976c" />
-    {mood === "cheer" ? <><path d="M21 34q3-3 6 0M33 34q3-3 6 0" stroke="#343c32" strokeWidth="1.8" fill="none" strokeLinecap="round" /></>
-      : <><circle cx="25" cy="35" r="1.7" fill="#343c32" /><circle cx="35" cy="35" r="1.7" fill="#343c32" /></>}
-    {mood !== "idle" && mood !== "puzzled" && <><circle cx="20" cy="41" r="2.4" fill="#e39a7e" opacity=".6" /><circle cx="40" cy="41" r="2.4" fill="#e39a7e" opacity=".6" /></>}
-    <circle cx="30" cy="39" r="2.2" fill="#b47f58" />
-    <path d={smile} stroke="#343c32" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-    <rect x="9" y="21" width="42" height="4" rx="2" fill={residentHat(resident)} />
-    <path d="M18 22q1-10 12-10t12 10z" fill={residentHat(resident)} />
-  </svg>;
+  return <span className="resident-avatar" data-mood={mood} aria-hidden="true"
+    style={{ backgroundImage: `url(${assetUrl(`portraits/${resident.id}.webp`)})` }} />;
 }
 
 export function FavourCard({ resident, friendship, exhibits, onAsk, onHandOver, readOnly = false }: {

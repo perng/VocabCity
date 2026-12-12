@@ -333,12 +333,20 @@ button:disabled:hover {
   height: 29px;
   margin-left: 3px;
 }
+.museum-stage:has(.welcome-card) .gallery-heading { display: none; }
+@media (max-width: 450px) {
+  /* The map and journal fit beside the greeting only on wider screens. */
+  .museum-stage:has(.welcome-card) :is(.hud-right, .minimap) { display: none; }
+}
 .welcome-card {
   position: absolute;
+  z-index: 4;
   bottom: 115px;
   left: 38px;
   width: 324px;
   padding: 26px 28px 0;
+  max-height: calc(100% - 150px);
+  overflow-y: auto;
   background: rgba(249, 248, 240, 0.95);
   backdrop-filter: blur(15px);
   border: 1px solid #fff9;
@@ -478,6 +486,9 @@ button:disabled:hover {
 }
 .bottom-controls > button:hover {
   color: #274f36;
+}
+.bottom-controls > button[aria-pressed="true"] {
+  color: #385c49;
 }
 .key-group {
   display: flex;
@@ -2097,6 +2108,19 @@ dialog[open] {
     font-size: 10px;
   }
 }
+/* Centre the toolbar between the 102px pad and the 188px map. */
+@media (min-width: 801px) and (max-width: 1220px) {
+  .bottom-controls { left: calc(50% - 43px); padding-inline: 14px; gap: 12px; }
+}
+@media (min-width: 801px) and (max-width: 1000px), (max-width: 620px) {
+  .bottom-controls { gap: 6px; padding-inline: 8px; }
+  .bottom-controls > button { min-width: 32px; min-height: 34px; justify-content: center; }
+  .bottom-controls > button[aria-pressed] span { display: none; }
+  .bottom-controls > button svg { width: 17px; }
+}
+@media (max-width: 380px) {
+  .bottom-controls > button span { display: none; }
+}
 @media (max-height: 740px) and (min-width: 801px) {
   .welcome-card {
     bottom: 112px;
@@ -2920,7 +2944,17 @@ html:lang(zh-Hant-TW) .welcome-card h1 { font-size: 32px; line-height: 1.45; }
   .wing-shortcuts { gap: 6px; }
   .wing-shortcuts button { flex: 1 1 30%; padding: 8px; font-size: 10px; }
 }
-@media (max-height: 650px) and (min-width: 761px) {
+/* Keep the entire mascot in view above the introduction on laptop screens. */
+@media (min-width: 761px) and (max-height: 900px) {
+  .welcome-card { bottom: 108px; max-height: calc(100% - 124px); padding-top: 18px; }
+  .mascot-greeting img { width: 64px; height: 74px; }
+  .mascot-greeting { margin-bottom: 8px; }
+  .welcome-card h1 { font-size: 37px; margin-bottom: 10px; }
+  .welcome-card .primary-button { margin-top: 14px; }
+  .welcome-footnote { padding: 10px 0; }
+}
+@media (max-height: 780px) and (min-width: 761px) {
+  .welcome-footnote { display: none; }
   .mascot-greeting img { width: 48px; height: 59px; }
   .mascot-greeting { margin-bottom: 8px; gap: 12px; }
   .welcome-card h1, html:lang(zh-Hant-TW) .welcome-card h1 { font-size: 29px; }

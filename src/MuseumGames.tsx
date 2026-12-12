@@ -170,7 +170,7 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
       <button className="text-button" onClick={leave}>{t("Keep wandering")}</button></div>
     </div> : <>
       <div className="games-intro">
-        <img src={assetUrl("mascot/welcome.webp")} alt={t("Your little museum guide")} />
+        <img src={assetUrl("portraits/mascot.webp")} alt={t("Your little museum guide")} />
         <div><span className="eyebrow">{t("THE PLAYFUL SIDE OF THE MUSEUM")}</span><h1>{t("A little play. A lasting word.")}</h1>
         <p>{t("Take a two-minute detour. No timer, no lost lives. Just a few words to make your own.")}</p></div>
       </div>

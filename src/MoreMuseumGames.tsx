@@ -204,8 +204,11 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
           {round.family.pieces.some(p => p.surface !== p.joined) && <p className="game-instruction">{t("Some parts change spelling when joined. The small arrow shows the change.")}</p>}
         </>}
       </> : mode === "market" && mission ? <>
-        <div className="market-person" style={{ "--neighbour-color": mission.color } as React.CSSProperties}><span className="neighbour-portrait" aria-hidden="true"><i /><b /></span><div><small>{t(mission.role)}</small><h2>{mission.name}</h2></div></div>
-        {!talking ? <><p>{t("Someone in the square could use your help. Click their wooden figure, or meet them here.")}</p><button className="primary-button" onClick={meet}>{t("Meet this neighbour")}<MapPin size={17} /></button></> : <>
+        <div className="market-person">
+          <img className="neighbour-portrait" src={assetUrl(`portraits/${mission.word}.webp`)} alt="" />
+          <div><small>{t(mission.role)}</small><h2>{mission.name}</h2></div>
+        </div>
+        {!talking ? <><p>{t("This neighbour could use your help. Click them in the square or meet them here.")}</p><button className="primary-button" onClick={meet}>{t("Meet this neighbour")}<MapPin size={17} /></button></> : <>
           <blockquote className="market-request">“{mission.request}”</blockquote>
           <button className="text-button request-audio" onClick={meet}><Volume2 size={17} />{t("Listen to the request")}</button>
           <div className="market-replies" aria-label={t("Choose a reply")}>{mission.choices.map(choice => <button key={choice.word} onClick={() => {
