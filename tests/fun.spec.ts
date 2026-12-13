@@ -429,6 +429,7 @@ test('the golden painting twinkles, gives hints on request, and counts only when
 
 test('learned words hang in the evening sky as constellations that open their flashcards', async ({ page }) => {
   const learned = exhibits.slice(10, 13);
+  await page.clock.setFixedTime(await page.evaluate(() => new Date().setHours(12, 0, 0, 0)));
   await enter(page, { 'vocabhall.learned.v1': learned.map((e) => e.id) });
   const sky = () => page.evaluate(() => { const g = (window as any).__museum.scene.getObjectByName('sky-words'); return g ? [...new Set(g.children.map((c: any) => c.userData.skyWord).filter(Boolean))] : []; });
   expect(await sky()).toEqual([]);

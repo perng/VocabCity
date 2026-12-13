@@ -202,7 +202,7 @@ function roofline(b: Masonry, d: Design) {
 }
 
 // Carry the colours around the garden sides and into the gallery. The closed
-// walls have a pale lining for example text. Art occupies y=.74 through 6.20.
+// walls have a pale lining for example text. Art and its trim occupy y=.74 through 6.58.
 export function buildTownhouse(hall: THREE.Group, d: Design, setback: number) {
   // Only the shell casts shadows. Thin inlays, glazing and paving would
   // otherwise cast striped shadows on their own surfaces.

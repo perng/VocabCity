@@ -73,3 +73,49 @@
 @media (max-width: 760px) { .favour-chip > span { display: none; } }
 .favour-dialog .favour-card { margin-top: 18px; }
 .favour-dialog .primary-button { margin: 4px 0 0; display: inline-flex; align-items: center; gap: 8px; }
+
+.greeting-caption {
+  position: absolute;
+  z-index: 4;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(480px, 100% - 32px);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 17px;
+  background: #183a31f2;
+  color: #fffcf2;
+  border: 1px solid #ebd3a87a;
+  border-radius: 14px;
+  box-shadow: 0 5px 16px #0b271c30;
+  font: 500 15px/1.4 "DM Sans", sans-serif;
+}
+.greeting-caption[data-invite=true] { bottom: 193px; }
+.greeting-caption b { display: flex; gap: 6px; align-items: center; color: #ffd995; font-size: 13px; white-space: nowrap; }
+.greeting-caption small { display: block; margin-top: 2px; color: #e0eadf; font-weight: 400; }
+@media (max-width: 990px) {
+  .museum-stage:has(.resident-invite, .greeting-caption) .explore-note {
+    bottom: 104px;
+    width: min(260px, 100% - 156px);
+    padding: 12px;
+  }
+  .museum-stage:has(.resident-invite) .explore-note { bottom: 155px; }
+  .museum-stage:has(.resident-invite, .greeting-caption) .explore-note > :is(p, .eyebrow) { display: none; }
+  .museum-stage:has(.resident-invite, .greeting-caption) .explore-links { gap: 9px; }
+  .resident-invite {
+    bottom: 104px; left: 19px; transform: none; height: 45px;
+    width: min(260px, 100% - 156px); gap: 9px; padding: 9px 12px; font-size: 14px;
+  }
+  .resident-invite small { display: none; }
+  .resident-invite > svg:last-child { margin-left: auto; }
+  .greeting-caption, .greeting-caption[data-invite=true] { bottom: 250px; font-size: 14px; padding: 10px 13px; gap: 10px; }
+  .greeting-caption b { font-size: 12px; }
+}
+@media (max-width: 540px) {
+  .resident-invite { left: 15px; max-width: 235px; }
+  .museum-stage:has(.resident-invite, .greeting-caption) .minimap { bottom: 104px; }
+}

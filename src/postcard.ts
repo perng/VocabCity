@@ -1,4 +1,5 @@
 import { assetUrl, partOfSpeech, type Exhibit } from "./types";
+import { FRAME_INSET, frameCanvas, frameFor } from "./frames";
 
 // A postcard from Vocab City: the painting on the left, the word, its meaning and example
 // on the right, with a stamp and a postmark naming the place it hangs.
@@ -38,14 +39,15 @@ export async function drawPostcard(exhibit: Exhibit, place: string, translation:
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#f6f0e1"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#c9b691"; ctx.lineWidth = 3; ctx.strokeRect(28, 28, W - 56, H - 56);
-  // The painting, framed in gold.
+  // Match the original hanging, including paintings made directly on the wall.
   const art = await loadImage(assetUrl(exhibit.image));
-  const size = 900, top = (H - size) / 2;
-  ctx.fillStyle = "#d9a22e"; ctx.fillRect(66, top - 14, size + 28, size + 28);
-  ctx.fillStyle = "#fbf6e8"; ctx.fillRect(76, top - 4, size + 8, size + 8);
-  ctx.drawImage(art, 80, top, size, size);
+  const frame = frameFor(exhibit);
+  const x0 = 1100, size = frame ? 940 : 900;
+  const left = (x0 - 40 - size) / 2, top = (H - size) / 2;
+  const inset = frame ? Math.floor(size * FRAME_INSET) : 0;
+  ctx.drawImage(art, left + inset, top + inset, size - 2 * inset, size - 2 * inset);
+  if (frame) ctx.drawImage(frameCanvas(frame), left, top, size, size);
   // A dotted divider, as on the back of a real postcard.
-  const x0 = size + 200;
   ctx.setLineDash([6, 10]); ctx.strokeStyle = "#b7ab8c"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x0 - 40, 120); ctx.lineTo(x0 - 40, H - 120); ctx.stroke(); ctx.setLineDash([]);
   const textWidth = W - x0 - 90;

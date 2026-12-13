@@ -51,3 +51,40 @@ test("residents and stallholders wave below their badges, and the 3D mascot stay
   expect(waving.max.y).toBeLessThan(3.64);
   expect(rest.equals(waving)).toBe(false);
 });
+
+test("the dinosaur lifts a hand to its brow, releases the salute and speaks with the recording", () => {
+  const model = new Group(), mascot = buildMascot(model);
+  const hand = model.getObjectByName("saluting-hand")!;
+  const mouth = model.getObjectByName("story-mouth") as Mesh;
+  const wrist = () => hand.getWorldPosition(new Vector3());
+  const lowerLip = () => {
+    const vertex = new Vector3();
+    let y = Infinity;
+    for (let i = 0; i < mouth.geometry.attributes.position.count; i++) {
+      y = Math.min(y, mouth.getVertexPosition(i, vertex).y);
+    }
+    return y;
+  };
+  const smile = lowerLip();
+  const wave = wrist();
+  for (let frame = 0; frame <= 33; frame++) {
+    mascot.update(frame / 20, .05, true, frame / 20);
+    if (frame >= 11 && frame <= 22) {
+      const pose = wrist();
+      expect(pose.y).toBeGreaterThan(wave.y + .2);
+      expect(pose.z).toBeGreaterThan(wave.z + .2);
+      expect(new Box3().setFromObject(hand, true).max.y).toBeGreaterThan(2.6);
+    }
+    expect(new Box3().setFromObject(model, true).max.y).toBeLessThan(3.64);
+  }
+  expect(wrist().z).toBeCloseTo(wave.z);
+  for (let i = 0; i < 10; i++) mascot.update(1.7 + i / 20, .05, true, undefined, 0);
+  const pause = lowerLip();
+  expect(pause).toBeGreaterThan(smile + .2);
+  mascot.update(2.2, .05, true, undefined, .5);
+  expect(lowerLip()).toBeCloseTo((smile + pause) / 2, 2);
+  mascot.update(2.25, .05, true, undefined, 1);
+  expect(lowerLip()).toBeCloseTo(smile);
+  for (let i = 0; i < 10; i++) mascot.update(2.3 + i / 20, .05, true);
+  expect(lowerLip()).toBeCloseTo(smile);
+});

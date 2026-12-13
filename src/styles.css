@@ -1064,9 +1064,6 @@ dialog[open] {
   margin: 7px 0;
 }
 .save-art {
-  position: absolute;
-  top: 92px;
-  right: 10px;
   background: #f7f9eff0;
 }
 .exhibit-copy {
@@ -2109,17 +2106,24 @@ dialog[open] {
   }
 }
 /* Centre the toolbar between the 102px pad and the 188px map. */
-@media (min-width: 801px) and (max-width: 1220px) {
+@media (min-width: 801px) and (max-width: 1320px) {
   .bottom-controls { left: calc(50% - 43px); padding-inline: 14px; gap: 12px; }
 }
-@media (min-width: 801px) and (max-width: 1000px), (max-width: 620px) {
+@media (min-width: 801px) and (max-width: 1140px), (max-width: 710px) {
   .bottom-controls { gap: 6px; padding-inline: 8px; }
   .bottom-controls > button { min-width: 32px; min-height: 34px; justify-content: center; }
   .bottom-controls > button[aria-pressed] span { display: none; }
   .bottom-controls > button svg { width: 17px; }
 }
+@media (min-width: 801px) and (max-width: 890px) {
+  .bottom-controls .walk-help, .bottom-controls .walk-help + .control-divider { display: none; }
+}
 @media (max-width: 380px) {
   .bottom-controls > button span { display: none; }
+}
+@media (max-width: 359px) {
+  .bottom-controls { gap: 4px; padding-inline: 4px; }
+  .bottom-controls .control-divider { display: none; }
 }
 @media (max-height: 740px) and (min-width: 801px) {
   .welcome-card {
@@ -2254,6 +2258,22 @@ html:lang(zh-Hant-TW) .artwork-caption strong {
 .collection-art > span {
   background: #f8f5e9ec;
   padding: 6px 8px;
+}
+/* Keep the ornament fixed while the painting enlarges behind it on hover. */
+[data-frame] > img {
+  padding: var(--frame-inset);
+}
+[data-frame]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+[data-frame] > span {
+  z-index: 1;
+  bottom: calc(var(--frame-inset) + 6px);
+  right: calc(var(--frame-inset) + 6px);
 }
 .artwork-dialog {
   width: min(1060px, calc(100vw - 32px));
@@ -2689,7 +2709,8 @@ html:lang(zh-Hant-TW) .audio-status {
 }
 .art-caption-row {
   margin-top: 8px;
-  max-width: 100%;
+  width: 100%;
+  justify-content: space-between;
 }
 .art-caption-row .art-edition {
   letter-spacing: 1px;
@@ -3226,9 +3247,6 @@ html:lang(zh-Hant-TW) .welcome-card h1 { font-size: 32px; line-height: 1.45; }
 .passport-stamps strong { font-size: 12px; font-weight: 600; color: #3d463a; }
 .passport-stamps small { font-size: 11px; color: #6c7565; }
 @media (max-width: 540px) { .passport-dialog > section { padding: 24px 18px; } }
-.dusk-chip { display: flex; align-items: center; gap: 7px; max-width: 230px; padding: 8px 11px; text-align: left; font-size: 12px; line-height: 1.35; color: #eef0f7; background: #4b5577e6; border: 1px solid #8f9bc4; }
-.dusk-chip:hover { background: #56628ae6; }
-@media (max-width: 760px) { .dusk-chip > span { display: none; } }
 
 /* Street challenges. */
 .challenge-card { position: absolute; z-index: 4; top: 22px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 32px)); display: grid; gap: 7px; padding: 16px 18px 12px; background: #fbf6e8f7; border: 1px solid #d9a22e; box-shadow: 0 10px 34px #243d3625; animation: challenge-in .45s cubic-bezier(.3, 1.4, .5, 1) both; }

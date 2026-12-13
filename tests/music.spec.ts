@@ -4,6 +4,8 @@ test("holiday music plays after entry, pauses offscreen and remembers a separate
   test.setTimeout(90_000);
   await page.addInitScript(() => {
     localStorage.setItem("vocabhall.locale.v1", "");
+    // Isolate the carols from the independently unlocked greeting channel.
+    localStorage.setItem("vocabhall.voices.v1", "off");
     // Tap the actual Web Audio output so a button that only changes its label can't pass.
     window.AudioContext = class extends AudioContext {
       private meter = this.createAnalyser();

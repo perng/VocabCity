@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  AudioLines,
   Flame,
   Heart,
   Images,
@@ -87,6 +88,8 @@ import { YouglishPlayer, YouTubeLogo } from "./YouglishPlayer";
 import { playSfx, setSfxEnabled, useSfxEnabled } from "./sfx";
 import { Soundscape } from "./soundscape";
 import { useHolidayMusic } from "./holidayMusic";
+import { useGreetings } from "./useGreetings";
+import { FRAME_INSET, frameCanvas, frameFor, type FrameStyle } from "./frames";
 import { sendPostcard } from "./postcard";
 import { Celebrations, announce, celebrate } from "./Celebrations";
 import { dueReviewIds, recordMiss, recordRight, useReviewIds } from "./review";
@@ -161,6 +164,19 @@ const languages = [
 const validIds = new Set(exhibits.map((e) => e.id));
 // The lucide Map icon shadows the global Map in this file.
 const EXHIBIT_BY_ID = new globalThis.Map(exhibits.map((e) => [e.id, e] as const));
+// Share one decoration per style across the collection's thousands of thumbnails.
+const frameRules = new globalThis.Map<FrameStyle, ReactNode>();
+function frameRule(style: FrameStyle | null) {
+  if (!style) return null;
+  if (!frameRules.has(style)) {
+    const url = frameCanvas(style).toDataURL();
+    frameRules.set(style, <style key={style}>{`
+      [data-frame="${style}"] { --frame-inset: ${FRAME_INSET * 100}%; }
+      [data-frame="${style}"]::after { background-image: url("${url}"); }
+    `}</style>);
+  }
+  return frameRules.get(style);
+}
 function loadProgress(key: string): string[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(key) || "[]");
@@ -429,6 +445,11 @@ function DirectionPad({
     </div>
   );
 }
+function isLocalEvening() {
+  const hour = new Date().getHours();
+  return hour >= 18 || hour < 5;
+}
+
 export default function App() {
   const { locale, setLocale, t } = useLocale();
   const localeRef = useRef(locale);
@@ -468,18 +489,25 @@ export default function App() {
   const checkedRef = useRef(checked);
   checkedRef.current = checked;
   const states = useMemo(() => roomStates(visited, checked), [visited, checked]);
+  const [localEvening, setLocalEvening] = useState(isLocalEvening);
+  const [lightOverride, setLightOverride] = useState<boolean | null>(null);
+  const evening = lightOverride ?? localEvening;
+  const eveningRef = useRef(evening);
+  eveningRef.current = evening;
   const [walk, setWalk] = useState<DailyWalk>(() => todaysWalk(readDaily(validIds), exhibits, visited, checked));
   const walkRef = useRef(walk);
   walkRef.current = walk;
   useEffect(() => { saveDaily(walk); }, [walk]);
-  // A new day brings a new walk, even if the tab stayed open overnight.
+  // Follow the local clock across dawn, dusk and midnight, including after sleep.
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === "visible" && walkRef.current.day !== dayKey())
+      if (document.visibilityState !== "visible") return;
+      setLocalEvening(isLocalEvening());
+      if (walkRef.current.day !== dayKey())
         setWalk(todaysWalk(walkRef.current, exhibits, visitedRef.current, checkedRef.current));
-      if (document.visibilityState === "visible" && labelsRef.current.day !== dayKey())
+      if (labelsRef.current.day !== dayKey())
         setLabels(todaysLabels(labelsRef.current, exhibits, ROOT_START, checkedRef.current, dayKey()));
-      if (document.visibilityState === "visible" && goldenRef.current.day !== dayKey())
+      if (goldenRef.current.day !== dayKey())
         setGolden(todaysGolden(goldenRef.current, exhibits, checkedRef.current, [...walkRef.current.ids, ...labelsRef.current.ids], dayKey()));
     };
     document.addEventListener("visibilitychange", refresh);
@@ -524,9 +552,6 @@ export default function App() {
     },
     [setChecked],
   );
-  const [evening, setEvening] = useState(false);
-  // After six in the evening (local time), suggest the evening light once per visit.
-  const [duskHint, setDuskHint] = useState(() => { const hour = new Date().getHours(); return hour >= 18 || hour < 5; });
   const [ambient, setAmbient] = useState(false);
   const [tour, setTour] = useState(false);
   const [query, setQuery] = useState("");
@@ -809,6 +834,8 @@ export default function App() {
           onReady: () => setReady(true),
           onError: setError,
         });
+        // Apply the current light before the first animation frame.
+        museum.current.setEvening(eveningRef.current);
       } catch (failure) {
         console.error(failure);
         setError(
@@ -884,8 +911,10 @@ export default function App() {
   }, [locale, ready]);
   useEffect(() => {
     museum.current?.setEvening(evening);
-  }, [evening, ready]);
-  const speaking = Boolean(playback.active || gameAudio || echo?.listening);
+  }, [evening]);
+  const learningAudio = Boolean(playback.active || gameAudio || echo?.listening);
+  const voices = useGreetings(museum, encountersEnabled && !learningAudio && !favourView && !tour && !challenge && !echo && !roomTransition);
+  const speaking = learningAudio || !!voices.caption;
   const music = useHolidayMusic(videoExhibit ? 0 : speaking ? .12 : 1,
     () => showToast(t("Holiday music is unavailable in this browser.")));
   useEffect(() => {
@@ -1065,7 +1094,7 @@ export default function App() {
           </span>
           <button
             className="icon-button"
-            onClick={() => setEvening(!evening)}
+            onClick={() => setLightOverride(!evening)}
             aria-label={
               evening ? t("Switch to daylight") : t("Switch to evening light")
             }
@@ -1149,9 +1178,6 @@ export default function App() {
             <Heart size={14} fill={done ? "currentColor" : "none"} /><span>{npc.name}</span><b>{favour.found.length} / {favour.ids.length}</b>
           </button>;
         })}</div>}
-        {!intro && duskHint && !evening && <button className="dusk-chip" aria-label={t("It's evening where you are. Light the lamps?")} onClick={() => { setEvening(true); setDuskHint(false); }}>
-          <Moon size={14} /><span>{t("It's evening where you are. Light the lamps?")}</span>
-        </button>}
         </div>
 
         {intro && ready && !error && (
@@ -1275,6 +1301,16 @@ export default function App() {
           </button>
           <span className="control-divider" />
           <button
+            onClick={voices.toggle}
+            aria-pressed={voices.enabled}
+            aria-label={voices.enabled ? t("Mute greetings") : t("Play greetings")}
+            title={voices.enabled ? t("Mute greetings") : t("Play greetings")}
+          >
+            <AudioLines size={17}>{!voices.enabled && <path d="M2 2L22 22" />}</AudioLines>
+            <span>{t("Voices")} {voices.enabled ? t("on") : t("off")}</span>
+          </button>
+          <span className="control-divider" />
+          <button
             onClick={() => void toggleAmbience()}
             aria-pressed={ambient}
             aria-label={ambient ? t("Mute ambience") : t("Play ambience")}
@@ -1335,6 +1371,12 @@ export default function App() {
             <div className="challenge-actions"><button onClick={() => { stopEcho(); setEcho(null); }}>{t("Stop")}</button></div>
           </>}
         </section>}
+        {voices.caption && <div className="greeting-caption" data-invite={!!nearby} role="status">
+          <b><AudioLines size={15} />{t(voices.caption.name ?? "Passerby")}</b>
+          <div><span lang="en">{voices.caption.line.en}</span>
+            {locale === "zh_TW" && <small>{voices.caption.line.zh_TW}</small>}
+          </div>
+        </div>}
         {nearby && <button className="resident-invite" onClick={() => setResident(nearby)} aria-label={`${t("Talk to")} ${nearby.name}`}>
           <MessageCircle size={23} /><span><strong>{t("Talk to")} {nearby.name}</strong><small>{t(nearby.role)} · {t("Three quick vocabulary questions")}</small></span><ArrowRight size={17} />
         </button>}
@@ -1372,6 +1414,7 @@ export default function App() {
           onClose={closeExhibit}
           resetKey={selected.id}
         >
+          {frameRule(frameFor(selected))}
           <div className="exhibit-sheet">
             <div className="sheet-top">
               <span className="eyebrow">
@@ -1422,6 +1465,7 @@ export default function App() {
               </div>
               <button
                 className="artwork-zoom"
+                data-frame={frameFor(selected)}
                 aria-label={`${t("View artwork")}: ${selected.word}`}
                 onClick={() => setArtworkExhibit(selected)}
               >
@@ -1470,22 +1514,22 @@ export default function App() {
                       : "CHECK THE BOX TO SETTLE THE GLOW",
                   )}
                 </span>
+                <button
+                  className={`save-art icon-button ${saved.includes(selected.id) ? "is-saved" : ""}`}
+                  onClick={() => toggleSaved(selected)}
+                  aria-label={
+                    saved.includes(selected.id)
+                      ? t("Remove saved word")
+                      : t("Save word")
+                  }
+                  aria-pressed={saved.includes(selected.id)}
+                >
+                  <Bookmark
+                    size={19}
+                    fill={saved.includes(selected.id) ? "currentColor" : "none"}
+                  />
+                </button>
               </div>
-              <button
-                className={`save-art icon-button ${saved.includes(selected.id) ? "is-saved" : ""}`}
-                onClick={() => toggleSaved(selected)}
-                aria-label={
-                  saved.includes(selected.id)
-                    ? t("Remove saved word")
-                    : t("Save word")
-                }
-                aria-pressed={saved.includes(selected.id)}
-              >
-                <Bookmark
-                  size={19}
-                  fill={saved.includes(selected.id) ? "currentColor" : "none"}
-                />
-              </button>
             </div>
             <div className="exhibit-copy">
               <div className="word-meta">
@@ -1779,6 +1823,7 @@ export default function App() {
           onClose={() => setModal(null)}
         >
           <section className="collection-sheet">
+            {Array.from(new Set(filtered.map(frameFor)), frameRule)}
             <div className="modal-heading">
               <div>
                 <span className="eyebrow">{t("WORDS WORTH KEEPING")}</span>
@@ -1878,6 +1923,7 @@ export default function App() {
                   </div>
                   <button
                     className="collection-art"
+                    data-frame={frameFor(exhibit)}
                     onClick={() => visit(exhibit, filteredRoom)}
                   >
                     <img src={assetUrl(exhibit.image)} alt={exhibit.word} loading="lazy" />

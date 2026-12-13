@@ -3,7 +3,8 @@ import { makeRounds, type GameRound } from "./games";
 import type { Exhibit } from "./types";
 
 export type Resident = {
-  id: string; name: string; role: string; location: string; greeting: string;
+  id: "sailor" | "guide" | "gardener" | "merchant" | "historian" | "librarian";
+  name: string; role: string; location: string; greeting: string;
   x: number; z: number; yaw: number; area: number; rooms: number[]; color: string;
 };
 

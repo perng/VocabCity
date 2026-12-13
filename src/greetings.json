@@ -1,0 +1,225 @@
+{
+  "sailor": {
+    "voice": "am_michael",
+    "lines": [
+      { "id": "sailor-hello", "en": "Ahoy! Welcome to the harbour.", "zh_TW": "嗨！歡迎來到港口。" },
+      { "id": "sailor-wave", "en": "See that wave? I think it's waving back.", "zh_TW": "看到那道浪了嗎？我覺得它也在向你揮手呢。" },
+      { "id": "sailor-lunch", "en": "Keep an eye on your lunch. The gulls certainly will.", "zh_TW": "看好你的午餐喔，海鷗可盯得緊呢。" },
+      { "id": "sailor-bow", "en": "I tie a bow on every gift. Even the anchor.", "zh_TW": "每份禮物我都會綁個蝴蝶結，連船錨也不例外。" },
+      { "id": "sailor-post", "en": "I sent a postcard to a whale. Still waiting.", "zh_TW": "我寄了張明信片給鯨魚，還在等回音呢。" },
+      { "id": "sailor-key", "en": "Here's a sailor's secret. Quay sounds just like key.", "zh_TW": "告訴你一個水手的小祕密，碼頭 quay 念起來跟鑰匙 key 一樣！" }
+    ]
+  },
+  "guide": {
+    "voice": "bf_alice",
+    "lines": [
+      { "id": "guide-hello", "en": "Hello there! Have you met our little dinosaur?", "zh_TW": "你好呀！見過我們的小恐龍了嗎？" },
+      { "id": "guide-shortcut", "en": "My favourite shortcut takes twice as long.", "zh_TW": "我最喜歡的那條捷徑，走起來要花兩倍的時間。" },
+      { "id": "guide-square", "en": "Funny how a round fountain fits a square.", "zh_TW": "廣場叫做 square，裡頭的噴水池卻是圓的，真有趣。" },
+      { "id": "guide-clock", "en": "Meet me at the clock. I'll be the one who's late.", "zh_TW": "在鐘樓前碰面吧，遲到的那個就是我。" },
+      { "id": "guide-map", "en": "I once got lost while drawing the map.", "zh_TW": "有一次畫地圖時，我自己倒迷路了。" },
+      { "id": "guide-footsteps", "en": "Hear that? The square is full of footsteps.", "zh_TW": "聽見了嗎？廣場上到處都是腳步聲。" }
+    ]
+  },
+  "gardener": {
+    "voice": "af_heart",
+    "lines": [
+      { "id": "gardener-hello", "en": "Hi! Come see the boats on the pond.", "zh_TW": "嗨！來看看池塘上的小船吧。" },
+      { "id": "gardener-roots", "en": "Words have roots, just like my trees.", "zh_TW": "單字也有根，就跟我種的樹一樣。" },
+      { "id": "gardener-glow", "en": "Come back at dusk. The fireflies put on a show.", "zh_TW": "黃昏再來吧，螢火蟲會出來表演喔。" },
+      { "id": "gardener-branch", "en": "My family tree has a squirrel in it.", "zh_TW": "我的家譜樹上還住著一隻松鼠呢。" },
+      { "id": "gardener-bulbs", "en": "I plant bulbs in spring and hang them in winter.", "zh_TW": "春天種花球，冬天掛燈泡。兩種都叫 bulbs 喔。" },
+      { "id": "gardener-duck", "en": "That duck on the pond is actually a boat!", "zh_TW": "池塘裡那隻鴨子其實是艘船！" }
+    ]
+  },
+  "merchant": {
+    "voice": "bm_george",
+    "lines": [
+      { "id": "merchant-hello", "en": "Welcome! Fancy a look around the market?", "zh_TW": "歡迎光臨！想逛逛市集嗎？" },
+      { "id": "merchant-pair", "en": "A pair of pears, anyone?", "zh_TW": "有人想來一對梨子嗎？" },
+      { "id": "merchant-free", "en": "Today's special? A new word, absolutely free!", "zh_TW": "今天的特價品？一個新單字，完全免費！" },
+      { "id": "merchant-change", "en": "Got a minute? I'll give you sixty seconds in change.", "zh_TW": "有一分鐘嗎？我可以找你六十秒喔。" },
+      { "id": "merchant-orange", "en": "Which came first, the orange or the colour?", "zh_TW": "柳橙和橙色，哪一個先有名字呢？" },
+      { "id": "merchant-gift", "en": "What a lovely day for a present!", "zh_TW": "今天真適合送份禮物！" }
+    ]
+  },
+  "historian": {
+    "voice": "bf_emma",
+    "lines": [
+      { "id": "historian-hello", "en": "Good to see you! Have you explored the cathedral?", "zh_TW": "很高興見到你！逛過大教堂了嗎？" },
+      { "id": "historian-statue", "en": "That statue knows every secret in the square.", "zh_TW": "廣場上的祕密，那座雕像全都知道。" },
+      { "id": "historian-echo", "en": "Try the cistern. Even the echoes speak English.", "zh_TW": "去地下水宮走走吧，連回音都會說英語呢。" },
+      { "id": "historian-clock", "en": "The clock tells time. The square tells stories.", "zh_TW": "時鐘告訴你時間，廣場則訴說著故事。" },
+      { "id": "historian-crown", "en": "Imagine that statue wearing a Christmas hat.", "zh_TW": "想像一下那座雕像戴著聖誕帽的樣子。" },
+      { "id": "historian-stones", "en": "If these stones could talk, where would they start?", "zh_TW": "如果這些石頭會說話，它們會從哪裡說起呢？" }
+    ]
+  },
+  "librarian": {
+    "voice": "af_bella",
+    "lines": [
+      { "id": "librarian-hello", "en": "Welcome to the Old Town! Pick a door.", "zh_TW": "歡迎來到老城區！挑扇門進去看看吧。" },
+      { "id": "librarian-story", "en": "Every street here reads like a story.", "zh_TW": "這裡每條街讀起來都像一個故事。" },
+      { "id": "librarian-leaf", "en": "I use fallen leaves as bookmarks.", "zh_TW": "我都拿落葉當書籤。" },
+      { "id": "librarian-page", "en": "Turn a corner here, and you've turned a page.", "zh_TW": "在這裡，轉過一個街角，就像翻過一頁書。" },
+      { "id": "librarian-novel", "en": "I'm reading a book about glue. I can't put it down.", "zh_TW": "我在讀一本關於膠水的書，怎麼也放不下。" },
+      { "id": "librarian-quiet", "en": "The quietest word I know? A whisper.", "zh_TW": "我知道最安靜的單字？大概是 whisper，悄悄話。" }
+    ]
+  },
+  "teal": {
+    "voice": "af_sarah",
+    "lines": [
+      { "id": "teal-hello", "en": "Hey there! Lovely day for a stroll.", "zh_TW": "嗨！今天真適合散步。" },
+      { "id": "teal-walk", "en": "Which word are you looking for today?", "zh_TW": "你今天想找哪個單字呢？" },
+      { "id": "teal-windows", "en": "I always stop to look at the windows.", "zh_TW": "我每次都會停下腳步，看看沿街的窗戶。" },
+      { "id": "teal-trail", "en": "Let's take the long way home today.", "zh_TW": "今天繞遠路回家吧。" },
+      { "id": "teal-snow", "en": "Do you think it'll snow for Christmas?", "zh_TW": "你覺得聖誕節會下雪嗎？" }
+    ]
+  },
+  "amber": {
+    "voice": "bm_daniel",
+    "lines": [
+      { "id": "amber-hello", "en": "Oh, hello! See you round the bend.", "zh_TW": "喔，你好！轉角見。" },
+      { "id": "amber-train", "en": "I think a bear is driving that little train.", "zh_TW": "我看那輛小火車好像是小熊在開的。" },
+      { "id": "amber-bus", "en": "I missed the bus. Best walk I've had all week!", "zh_TW": "我錯過了公車，卻享受了這星期最棒的一趟散步！" },
+      { "id": "amber-pocket", "en": "I found a tiny bell in my coat pocket.", "zh_TW": "我在外套口袋裡找到一顆小鈴鐺。" },
+      { "id": "amber-track", "en": "I can never keep track of that train.", "zh_TW": "我老是跟丟那輛小火車。" }
+    ]
+  },
+  "beret": {
+    "voice": "af_nova",
+    "lines": [
+      { "id": "beret-hello", "en": "Hi there! I love your taste in art.", "zh_TW": "嗨！我很喜歡你欣賞藝術的眼光。" },
+      { "id": "beret-frame", "en": "Have you spotted the frame with a little heart?", "zh_TW": "你找到上面有小愛心的畫框了嗎？" },
+      { "id": "beret-blue", "en": "I could spend all day mixing that shade of blue.", "zh_TW": "光是調出那種藍色，我就可以玩上一整天。" },
+      { "id": "beret-painting", "en": "If you painted today, what colour would it be?", "zh_TW": "如果要畫下今天，你會用什麼顏色？" },
+      { "id": "beret-shadow", "en": "Even the shadows have colours. Take a look.", "zh_TW": "連影子都有顏色呢，你看。" }
+    ]
+  },
+  "plum": {
+    "voice": "bf_isabella",
+    "lines": [
+      { "id": "plum-hello", "en": "Hello, dear. No need to hurry.", "zh_TW": "你好呀，慢慢走就好。" },
+      { "id": "plum-song", "en": "I've been humming that tune all morning.", "zh_TW": "我整個早上都在哼那首曲子。" },
+      { "id": "plum-lost", "en": "Getting lost is how I found my favourite painting.", "zh_TW": "我就是迷了路，才找到最喜歡的那幅畫。" },
+      { "id": "plum-mittens", "en": "I've knitted three mittens. Anyone need a spare?", "zh_TW": "我織了三隻連指手套，有人需要備用的嗎？" },
+      { "id": "plum-sweet", "en": "I saved the last gingerbread star for you.", "zh_TW": "我把最後一塊星星薑餅留給你了。" }
+    ]
+  },
+  "scarlet": {
+    "voice": "am_puck",
+    "lines": [
+      { "id": "scarlet-hello", "en": "Hey! Race you to the next corner!", "zh_TW": "嘿！來比比看誰先到下一個轉角！" },
+      { "id": "scarlet-gold", "en": "I hear there's a golden painting somewhere.", "zh_TW": "聽說城裡藏著一幅金色畫作。" },
+      { "id": "scarlet-wheels", "en": "Those little buses are faster than they look.", "zh_TW": "那些小公車跑得比看起來還快呢。" },
+      { "id": "scarlet-train", "en": "Quick! Can you spot the engine driver?", "zh_TW": "快看！你找得到火車司機嗎？" },
+      { "id": "scarlet-feet", "en": "My feet know the way. I just follow them.", "zh_TW": "我的腳認得路，我只要跟著走就好。" }
+    ]
+  },
+  "ochre": {
+    "voice": "af_kore",
+    "lines": [
+      { "id": "ochre-hello", "en": "Hi! Found any good words lately?", "zh_TW": "嗨！最近有找到什麼有趣的單字嗎？" },
+      { "id": "ochre-sparkle", "en": "The whole city sparkles after dark.", "zh_TW": "天黑以後，整座城市都會閃閃發亮。" },
+      { "id": "ochre-duck", "en": "My favourite boat wears a sailor's hat.", "zh_TW": "我最喜歡的那艘船戴著水手帽呢。" },
+      { "id": "ochre-trees", "en": "How many Christmas trees have you counted?", "zh_TW": "你數到幾棵聖誕樹了？" },
+      { "id": "ochre-light", "en": "I like watching all the lights come on.", "zh_TW": "我喜歡看著燈一盞盞亮起來。" }
+    ]
+  },
+  "violet": {
+    "voice": "af_aoede",
+    "lines": [
+      { "id": "violet-hello", "en": "Hello! It's good to see a friendly face.", "zh_TW": "你好！見到一張親切的笑臉真好。" },
+      { "id": "violet-toast", "en": "What rhymes with coast? My breakfast. Toast!", "zh_TW": "什麼跟海岸 coast 押韻？我的早餐，吐司 toast！" },
+      { "id": "violet-star", "en": "I made a paper star for our tree.", "zh_TW": "我為家裡的聖誕樹摺了一顆紙星星。" },
+      { "id": "violet-wish", "en": "If you had one wish, what would it be?", "zh_TW": "如果可以許一個願望，你想許什麼？" },
+      { "id": "violet-word", "en": "I collect words that sound like music.", "zh_TW": "我喜歡收集聽起來像音樂的單字。" }
+    ]
+  },
+  "rose": {
+    "voice": "af_jessica",
+    "lines": [
+      { "id": "rose-hello", "en": "Hi there! Care to walk a little way with us?", "zh_TW": "嗨！要跟我們一起走一小段嗎？" },
+      { "id": "rose-pines", "en": "Pine trees make the whole city smell like Christmas.", "zh_TW": "松樹讓整座城市都充滿聖誕節的氣息。" },
+      { "id": "rose-ribbon", "en": "I've got enough ribbon to wrap a bus!", "zh_TW": "我的緞帶多到能把公車包起來！" },
+      { "id": "rose-home", "en": "Every little door makes me wonder who lives there.", "zh_TW": "看到一扇扇小門，我就好奇裡面住著誰。" },
+      { "id": "rose-cocoa", "en": "Hot chocolate tastes better with a friend.", "zh_TW": "和朋友一起喝的熱巧克力特別好喝。" }
+    ]
+  },
+  "mint": {
+    "voice": "bf_lily",
+    "lines": [
+      { "id": "mint-hello", "en": "Oh, hello! Mind the cobbles.", "zh_TW": "喔，你好！小心腳下的石板路。" },
+      { "id": "mint-letters", "en": "Have you ever written a letter to yourself?", "zh_TW": "你有沒有寫過信給自己？" },
+      { "id": "mint-steps", "en": "I count my steps in French. Just for fun.", "zh_TW": "我會用法文數腳步，純粹為了好玩。" },
+      { "id": "mint-paper", "en": "My shopping list turned into a paper boat.", "zh_TW": "我的購物清單變成了一艘紙船。" },
+      { "id": "mint-stars", "en": "See if you can find your words in the stars tonight.", "zh_TW": "今晚試試看，能不能在星空中找到你學過的單字。" }
+    ]
+  },
+  "sky": {
+    "voice": "af_sky",
+    "lines": [
+      { "id": "sky-hello", "en": "Hey! Where are you headed?", "zh_TW": "嗨！你要去哪裡呀？" },
+      { "id": "sky-cloud", "en": "That cloud would make a wonderful pillow.", "zh_TW": "那朵雲拿來當枕頭一定很舒服。" },
+      { "id": "sky-song", "en": "I know the tune, but I forget the words.", "zh_TW": "曲子我會哼，可是歌詞忘光了。" },
+      { "id": "sky-gifts", "en": "My cat likes the box better than the gift.", "zh_TW": "我家的貓比起禮物，更喜歡紙箱。" },
+      { "id": "sky-lucky", "en": "I keep a lucky button in my pocket.", "zh_TW": "我的口袋裡有一顆幸運鈕扣。" }
+    ]
+  },
+  "navy": {
+    "voice": "am_fenrir",
+    "lines": [
+      { "id": "navy-hello", "en": "Good day! Enjoy your walk.", "zh_TW": "你好！祝你散步愉快。" },
+      { "id": "navy-wind", "en": "The wind took my hat for a walk.", "zh_TW": "風帶著我的帽子去散步了。" },
+      { "id": "navy-bell", "en": "I can hear a little bell. Can you?", "zh_TW": "我聽到小鈴鐺的聲音，你呢？" },
+      { "id": "navy-shoes", "en": "My new shoes squeak in two different keys.", "zh_TW": "我的新鞋吱吱作響，左右腳還不同調呢。" },
+      { "id": "navy-photo", "en": "I promised my dog a postcard.", "zh_TW": "我答應要寄明信片給我家的狗。" }
+    ]
+  },
+  "copper": {
+    "voice": "am_onyx",
+    "lines": [
+      { "id": "copper-hello", "en": "Hey, neighbour! Glad you stopped by.", "zh_TW": "嗨，鄰居！很高興你來逛逛。" },
+      { "id": "copper-train", "en": "I'd ride that little train if I could fit.", "zh_TW": "要是坐得下，我也想搭那輛小火車。" },
+      { "id": "copper-carol", "en": "I keep whistling the same Christmas carol.", "zh_TW": "我一直吹著同一首聖誕歌的旋律。" },
+      { "id": "copper-route", "en": "I took a wrong turn and found a new favourite street.", "zh_TW": "我走錯了路，卻發現一條最喜歡的街。" },
+      { "id": "copper-wheels", "en": "How far do you think a tiny bus can go?", "zh_TW": "你覺得小公車可以開多遠呢？" }
+    ]
+  },
+  "pine": {
+    "voice": "bm_fable",
+    "lines": [
+      { "id": "pine-hello", "en": "Lovely to meet you. Which way to the harbour?", "zh_TW": "很高興認識你。請問港口往哪兒走？" },
+      { "id": "pine-tale", "en": "I heard a tall tale about a very short train.", "zh_TW": "我聽過一個關於短短小火車的誇張故事。" },
+      { "id": "pine-map", "en": "My map was upside down the whole time!", "zh_TW": "原來我的地圖一直拿反了！" },
+      { "id": "pine-read", "en": "I like a town you can read as you walk.", "zh_TW": "我喜歡這種能邊走邊閱讀的城鎮。" },
+      { "id": "pine-book", "en": "A good book is a journey you can carry.", "zh_TW": "一本好書，就是一趟能隨身攜帶的旅程。" }
+    ]
+  },
+  "holly": {
+    "voice": "am_santa",
+    "lines": [
+      { "id": "holly-hello", "en": "Ho, ho, ho! Merry Christmas!", "zh_TW": "呵呵呵！聖誕快樂！" },
+      { "id": "holly-sleigh", "en": "I parked my sleigh somewhere around here.", "zh_TW": "我記得把雪橇停在這附近了。" },
+      { "id": "holly-cookies", "en": "Save a biscuit for the reindeer, will you?", "zh_TW": "幫馴鹿留一塊餅乾，好嗎？" },
+      { "id": "holly-boots", "en": "These boots have been on a lot of rooftops.", "zh_TW": "這雙靴子踏過好多屋頂呢。" },
+      { "id": "holly-list", "en": "Have you checked your word list twice?", "zh_TW": "你的單字清單檢查過兩次了嗎？" }
+    ]
+  },
+  "mascot": {
+    "voice": "am_echo",
+    "lines": [
+      { "id": "star-start", "en": "One Christmas Eve, a tiny star fell into the harbour.", "zh_TW": "有一年平安夜，一顆小星星掉進了港口。" },
+      { "id": "star-middle", "en": "I fished it out with my scarf and climbed the tallest tree.", "zh_TW": "我用圍巾把它撈起來，爬上城裡最高的樹。" },
+      { "id": "star-end", "en": "The star loved the view. It's still up there, waving at the boats.", "zh_TW": "小星星好喜歡那裡的風景。它還在樹頂上，向小船揮手呢。" },
+      { "id": "train-start", "en": "Yesterday, a little train stopped at my feet. All aboard!", "zh_TW": "昨天，一列小火車停在我腳邊。大家快上車！" },
+      { "id": "train-middle", "en": "I squeezed into the last carriage, but my tail wouldn't fit.", "zh_TW": "我擠進了最後一節車廂，可是尾巴怎麼也塞不進去。" },
+      { "id": "train-end", "en": "So the driver brought one more carriage, just for my tail!", "zh_TW": "於是司機又接了一節車廂，專門給我的尾巴坐！" },
+      { "id": "echo-start", "en": "I once heard another dinosaur down in the cistern.", "zh_TW": "有一次，我在地下水窖裡聽見另一隻恐龍的聲音。" },
+      { "id": "echo-middle", "en": "I called out, 'Are you hungry?' And he asked me the very same thing.", "zh_TW": "我大喊：「你餓了嗎？」牠也問了我一模一樣的問題。" },
+      { "id": "echo-end", "en": "It was my echo! Good thing I brought two sandwiches.", "zh_TW": "原來是我的回音！還好我帶了兩份三明治。" },
+      { "id": "book-start", "en": "Nora lent me a book with a leaf between the pages.", "zh_TW": "Nora 借給我一本書，書頁裡夾著一片葉子。" },
+      { "id": "book-middle", "en": "When I opened it, a whole forest grew out of the story.", "zh_TW": "我一翻開書，故事裡竟然長出了一整座森林。" },
+      { "id": "book-end", "en": "Now, every time I turn a page, I hear birds singing.", "zh_TW": "現在，每翻一頁，我都能聽見小鳥在唱歌。" }
+    ]
+  }
+}

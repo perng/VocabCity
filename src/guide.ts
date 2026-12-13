@@ -32,7 +32,7 @@ const en: Guide = {
           ["The map", "The map button shows where you are, every landmark and house, and jumps you to any of them. Next stop walks the landmarks in order; Next root walks the root houses."],
           ["Guided tour", "Take a guided tour visits every painting one after another. Tour from here starts at the first painting you haven't seen nearby."],
           ["Language", "The header switches between Chinese and English. A word's card can also show Japanese, Korean, Vietnamese and Thai translations."],
-          ["Day and evening", "The sun and moon button changes the light. After dusk, lamps glow, stars come out and your learned words shine in their frames."],
+          ["Day and evening", "The city follows your local time. Lamps and stars come on at 6 PM, and daylight returns at 5 AM. Tap the sun or moon to switch the light until you reload."],
         ],
       ],
     },
@@ -47,7 +47,7 @@ const en: Guide = {
           ["View artwork", "See the full painting with its title and medium."],
           ["YouTube", "The small YouTube icon under a painting shows the word spoken in real videos."],
           ["Word roots", "Words from a root family show how they are built, such as sub + port, with links to their relatives."],
-          ["Learned", "Tick the checkbox, in the card or on the frame itself, once you know a word. Unlearned words keep a bright gold frame; learned ones turn to quiet wood with a green tick."],
+          ["Learned", "Tick the checkbox, in the card or on the frame itself, once you know a word. Look for a glowing gold rim around words you’re still learning. Checking a word settles the glow and adds a green tick. Each picture keeps its own decorative frame."],
           ["My words", "Save favourites to your own collection, which you can search and filter."],
           ["Postcard", "Send any word home as a postcard: the painting, the word, its meaning and a dated postmark."],
         ],
@@ -147,6 +147,8 @@ const en: Guide = {
       blocks: [
         [
           ["Music", "Christmas carols play softly as you explore. They quiet down for spoken words and fall silent during videos. Tap the musical notes to turn them off or on. This browser remembers your choice."],
+          ["Story time", "Walk up to the dinosaur in Gate Square and watch for a salute. Stay close for a story, then come back for another. There are four to hear."],
+          ["Voices", "Residents and some passers-by greet you in English or share a thought as you walk past. Tap the sound wave to turn greetings off or on. Your word recordings will still play."],
           ["Ambience", "Turn on the city's sound: waves on the quay, wind, the fountain, birdsong in the park, the market's murmur, bells and cistern drips. It follows you as you walk and quiets whenever a word is spoken."],
           ["Effects", "Little chimes for discoveries, answers and stamps. The Effects switch turns them off."],
           ["Reduced motion", "If your device asks for reduced motion, the city keeps still and the celebrations stay calm."],

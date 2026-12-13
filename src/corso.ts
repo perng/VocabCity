@@ -32,7 +32,7 @@ export const corsoRows: House[][] = [
   ],
 ];
 
-// Leave space over even the tallest frames (5.72 m) for an uninterrupted view.
+// Leave space over even the tallest frame ornaments (6.07 m) for an uninterrupted view.
 export const arcadeHeight = 6.2;
 const stone = "#ffedcf", iron = "#293c42", glass = "#274657";
 

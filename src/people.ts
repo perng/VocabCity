@@ -132,6 +132,22 @@ function portrait(head: THREE.Group, look: Look, mood: PersonMood) {
   return { face, lids };
 }
 
+// The smile stays in the baked face. A small opening under the upper lip
+// follows the loudness of each syllable and disappears between words.
+export function speakingMouth(head: THREE.Object3D) {
+  const lips = new Sculpture();
+  lips.oval("#591922", 0, 0, 0, .056, .03, .01);
+  lips.oval("#e27569", 0, -.017, .007, .027, .009, .004);
+  const mouth = lips.finish(head);
+  mouth.name = "speaking-mouth";
+  mouth.visible = false;
+  return (amount: number) => {
+    mouth.visible = amount > .05;
+    mouth.position.set(0, -.119 - .016 * amount, .211);
+    mouth.scale.set(.8 + .2 * amount, amount, 1);
+  };
+}
+
 function holly(b: Sculpture, x: number, y: number, z: number) {
   for (const s of sides) b.oval("#21523e", x + s * .036, y + .022, z, .024, .048, .012, -s * .85);
   for (const s of sides) b.oval("#b9152b", x + s * .016, y, z + .013, .019, .019, .018);
@@ -333,12 +349,14 @@ export function buildPerson(parent: THREE.Group, id: string, color: string, mood
   coat.finish(torso);
   head.position.set(0, 1.835, .015);
   const { face, lids } = portrait(head, look, mood);
+  const speak = speakingMouth(head);
   hairAndHat(face, id, color, look);
   face.finish(head);
   const restingArm = arm(torso, -1, color, look.skin), greetingArm = arm(torso, 1, color, look.skin);
   const phase = (id.charCodeAt(0) + id.length * 5) * .41;
   let lift = 0;
-  function update(t: number, dt: number, waving: boolean) {
+  function update(t: number, dt: number, waving: boolean, speech = 0) {
+    speak(speech);
     lift = THREE.MathUtils.damp(lift, waving ? 1 : 0, 6, dt);
     const breath = Math.sin(t * 1.76 + phase);
     const sway = Math.sin(t * 1.34 + phase);
@@ -354,4 +372,32 @@ export function buildPerson(parent: THREE.Group, id: string, color: string, mood
   }
   update(0, 0, false);
   return { update };
+}
+
+// The passing crowd wears the same tailored coats and scarves as the residents.
+// Build each outfit just once. Its copies share geometry, with pivots at the
+// joints so the legs can bend and each boot can stay flat during a step.
+export function walkingOutfit(look: Look, color: string, hat?: "knit" | "beret") {
+  const parts = new THREE.Group();
+  const { face, lids } = portrait(parts, look, "happy");
+  hairAndHat(face, hat === "knit" ? "merchant" : hat === "beret" ? "guide" : "visitor", color, look);
+  const coat = new Sculpture(), sleeve = new Sculpture(), glove = new Sculpture();
+  const thigh = new Sculpture(), shin = new Sculpture(), boot = new Sculpture();
+  outfit(coat, "visitor", color, look);
+  sleeve.form(color, [[-.32, .05, .055], [-.265, .08, .08], [-.04, .1, .1], [.04, .075, .08], [.08, .025, .023]], 10);
+  glove.form(color, [[-.24, .071, .074], [-.05, .081, .085], [.04, .061, .065]], 10);
+  glove.form(ivory, [[-.25, .077, .077], [-.21, .079, .079]], 10);
+  glove.oval(look.scarf, 0, -.315, 0, .062, .095, .059);
+  glove.oval(look.scarf, 0, -.3, .062, .04, .051, .031);
+  thigh.form(navy, [[-.45, .071, .072], [-.4, .09, .09], [-.11, .103, .111], [.06, .093, .103]], 10);
+  shin.form(navy, [[-.39, .071, .075], [-.23, .087, .09], [0, .09, .091], [.05, .066, .065]], 10);
+  shin.form(leather, [[-.407, .089, .092], [-.27, .094, .098]], 10);
+  shin.form("#b2693e", [[-.278, .097, .102], [-.235, .1, .104]], 10);
+  boot.form(ink, [[-.11, .094, .157, .047], [-.079, .099, .16, .047]], 12);
+  boot.form(leather, [[-.081, .098, .158, .046], [-.031, .094, .154, .047], [.045, .09, .095]], 12);
+  return {
+    face: face.finish(parts), lids, coat: coat.finish(parts),
+    sleeve: sleeve.finish(parts), glove: glove.finish(parts),
+    thigh: thigh.finish(parts), shin: shin.finish(parts), boot: boot.finish(parts),
+  };
 }

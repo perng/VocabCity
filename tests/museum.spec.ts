@@ -80,6 +80,7 @@ test("mobile layout supports gallery navigation, collection search, saved words,
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(await page.evaluate(() => new Date().setHours(12, 0, 0, 0)));
   await enter(page);
   await page.screenshot({
     animations: "disabled",

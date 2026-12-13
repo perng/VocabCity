@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { Botany } from "./botany";
 import { Masonry } from "./masonry";
+import { frameFor, finishes } from "./frames";
+import { FrameMounts } from "./frameMount";
 import { buildHolidays, holidayTrees } from "./holiday";
 import { buildPerson } from "./people";
 import { buildMascot } from "./mascot";
@@ -9,9 +11,13 @@ import { decorateLandmark, LANDMARK_WALL, landmarks, type Landmark } from "./lan
 import { arcadeHeight, corsoElevation, corsoRows } from "./corso";
 import { exhibitPlacements, familyIn, registerFamilySizes } from "./placements";
 import { CityLife } from "./ambient";
+import { addToyRoads } from "./toyRoads";
+import { addToyBoats } from "./toyBoats";
+import { addWalkers } from "./walkers";
+import type { Neighbour, Speaker, Utterance } from "./useGreetings";
 import { buildGift } from "./gifts";
 import { walkingSpeed } from "./movement";
-import { RESIDENTS, nearbyResident, type Resident } from "./residents";
+import { ENCOUNTER_DISTANCE, RESIDENTS, nearbyResident, type Resident } from "./residents";
 import type { SceneGame } from "./games";
 import type { PlaceState } from "./progress";
 import { translate } from "./i18n";
@@ -143,6 +149,7 @@ export class Museum {
   private hoverId: string | null = null;
   private checked = new Set<string>();
   private displayFrames: DisplayFrame[] = [];
+  private frameMounts = new FrameMounts();
   private zones: Zone[] = [];
   private activeZone: Zone | null = null;
   private paintingUses = new Map<string, number>();
@@ -172,6 +179,11 @@ export class Museum {
   private friendship: Record<string, number> = {};
   private residentBadges = new Map<string, { sign: THREE.Sprite; redraw: () => void }>();
   private residentGroups = new Map<string, THREE.Group>();
+  private passers: ReturnType<typeof addWalkers>;
+  private sightWalls: THREE.Box3[] = [];
+  speech: Utterance | null = null;
+  private mascot = new THREE.Group();
+  saluteAt: number | null = null;
   private cheers = new Map<string, { pending: boolean; from: number }>();
   private walkMarkers: { sprite: THREE.Sprite; stop: () => void }[] = [];
   private walkStar: THREE.Texture | null = null;
@@ -242,6 +254,11 @@ export class Museum {
     this.starDome = this.life.addStars(() => this.evening);
     this.eveningOnly.push(this.starDome, this.life.addFireflies(CITY.park, 60, () => this.evening));
     this.buildResidents();
+    addToyRoads(this.scene, this.life);
+    addToyBoats(this.scene, this.life);
+    this.passers = addWalkers(this.scene, this.life, {
+      camera: this.camera, walls: this.sightWalls, speech: () => this.speech,
+    });
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(host);
     this.resize();
@@ -417,6 +434,9 @@ export class Museum {
     return mesh;
   }
   private wall(x0: number, x1: number, z0: number, z1: number, height: number, color: string, y0 = 0, shadow = true) {
+    if (y0 === 0 && height >= 2.45) {
+      this.sightWalls.push(new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, height, z1)));
+    }
     return this.box(Math.max(x1 - x0, 0.01), height, Math.max(z1 - z0, 0.01), (x0 + x1) / 2, y0 + height / 2, (z0 + z1) / 2, color, this.scene, shadow);
   }
   private roof(x0: number, x1: number, z0: number, z1: number, y: number, ridge = 2.2) {
@@ -727,6 +747,7 @@ export class Museum {
     for (const side of [-1, 1]) {
       const x = side * (c.gate.halfWidth + 2.2);
       const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 15, 20), this.material("#e8ad70"));
+      this.sightWalls.push(new THREE.Box3(new THREE.Vector3(x - 1.7, 0, 46.3), new THREE.Vector3(x + 1.7, 15, 49.7)));
       tower.position.set(x, 7.5, c.wallSouth); tower.castShadow = true; this.scene.add(tower);
       const trim = new Masonry();
       for (const [r, y, h, color] of [[2.9, .45, .9, navy], [2.85, 1, .21, ivory], [2.72, 6.1, .2, brass],
@@ -787,29 +808,21 @@ export class Museum {
     // Arcades along both sides of the square carry the Gate Square paintings.
     for (const side of [-1, 1]) {
       // Put supports in the gaps between paintings, never across their viewing bays.
-      for (const z of [13, 23, 33, 43]) this.column(side * 18.2, z, 5.2, 0.3);
-      this.box(0.6, 0.35, sq.z1 - sq.z0, side * 18.2, 5.4, (sq.z0 + sq.z1) / 2, "#c9b691", this.scene, true);
-      this.box(4.2, 0.28, sq.z1 - sq.z0, side * 20, 5.6, (sq.z0 + sq.z1) / 2, "#a9906a", this.scene, true);
+      for (const z of [13, 23, 33, 43]) this.column(side * 18.2, z, arcadeHeight - .26, 0.3);
+      this.box(0.6, 0.35, sq.z1 - sq.z0, side * 18.2, arcadeHeight - .06, (sq.z0 + sq.z1) / 2, "#c9b691", this.scene, true);
+      this.box(4.2, 0.28, sq.z1 - sq.z0, side * 20, arcadeHeight + .14, (sq.z0 + sq.z1) / 2, "#a9906a", this.scene, true);
       const roofStrip = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, sq.z1 - sq.z0), this.tiles);
-      roofStrip.position.set(side * 20.1, 5.9, (sq.z0 + sq.z1) / 2); roofStrip.rotation.z = side * 0.12; roofStrip.castShadow = true; this.scene.add(roofStrip);
+      roofStrip.position.set(side * 20.1, arcadeHeight + .44, (sq.z0 + sq.z1) / 2); roofStrip.rotation.z = side * 0.12; roofStrip.castShadow = true; this.scene.add(roofStrip);
     }
     this.lamp(-8, 16); this.lamp(8, 16); this.lamp(-8, 40); this.lamp(13.8, 40);
     for (const x of [-14, 14]) this.bench(x, 22, x < 0 ? Math.PI / 2 : -Math.PI / 2);
     // Greeting at the gate.
-    const mascot = new THREE.Group();
+    const mascot = this.mascot;
     mascot.name = "mascot";
     mascot.position.set(9.5, 0, 41);
     mascot.rotation.y = -.8;
     this.scene.add(mascot);
     const greeting = buildMascot(mascot);
-    this.life.add({ x: mascot.position.x, z: mascot.position.z, reach: 45, update: (t, dt, viewer) => {
-      const dx = viewer.x - mascot.position.x, dz = viewer.z - mascot.position.z;
-      const near = Math.hypot(dx, dz) < 14;
-      const facing = near ? Math.atan2(dx, dz) : -.8;
-      const delta = facing - mascot.rotation.y;
-      mascot.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 3);
-      greeting.update(t, dt, near);
-    } });
     this.shadow(9.5, 41, 3.9, 2.4);
     this.obstacles.push({ x: 9.5, z: 41, rx: 1.36, rz: 1.36, round: true });
     const hello = this.canvasTexture(768, 190, (ctx) => {
@@ -824,6 +837,17 @@ export class Museum {
     bubble.position.set(0, 4.25, 0);
     bubble.scale.set(4.9, 1.21, 1);
     mascot.add(bubble);
+    this.life.add({ x: mascot.position.x, z: mascot.position.z, reach: 45, update: (t, dt, viewer) => {
+      const dx = viewer.x - mascot.position.x, dz = viewer.z - mascot.position.z;
+      const near = Math.hypot(dx, dz) < 14;
+      const facing = near ? Math.atan2(dx, dz) : -.8;
+      const delta = facing - mascot.rotation.y;
+      mascot.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 3);
+      const elapsed = this.saluteAt === null ? Infinity : (performance.now() - this.saluteAt) / 1000;
+      const voice = this.speech?.id === "mascot" ? this.speech.level() : undefined;
+      greeting.update(t, dt, near, elapsed < 1.65 ? elapsed : undefined, voice);
+      bubble.visible = elapsed >= 1.65 && voice === undefined;
+    } });
     this.sign("VOCAB CITY · A CITY OF WORDS", "THROUGH THE SEA GATE, EVERY STREET TEACHES", 0, 6.2, c.wallSouth + 1.4, 0, 11);
     this.sign("GATE SQUARE · CORSO AHEAD", "TOWN HALL EAST · INN COURTYARD WEST", 0, 5.4, sq.z0 - 0.4, 0, 8);
   }
@@ -842,7 +866,7 @@ export class Museum {
       this.column(x, inn.z0 + 3.4, 4.6, 0.26, "#e8dcc4"); this.column(x, inn.z1 - 3.4, 4.6, 0.26, "#e8dcc4");
     }
     for (const z of [inn.z0 + 3.4, inn.z1 - 3.4]) this.box(inn.x1 - inn.x0 - 4, 0.3, 0.3, (inn.x0 + inn.x1) / 2, 4.85, z, "#a68d64", this.scene, true);
-    for (const z of [inn.z0 + 9, inn.z0 + 19]) this.column(inn.x0 + 3.4, z, 4.6, 0.26, "#e8dcc4");
+    for (const z of [inn.z0 + 12, inn.z0 + 16]) this.column(inn.x0 + 3.4, z, 4.6, 0.26, "#e8dcc4");
     this.box(0.3, 0.3, inn.z1 - inn.z0 - 4, inn.x0 + 3.4, 4.85, (inn.z0 + inn.z1) / 2, "#a68d64", this.scene, true);
     const well = inn.well;
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 1, 20), this.stone);
@@ -927,7 +951,7 @@ export class Museum {
         const tint = new THREE.Color(house.plaster).lerp(new THREE.Color("#fff2da"), .7);
         const groundWall = (a: number, b: number) => {
           const x = side * (k.arcade + rear) / 2, z = (a + b) / 2;
-          this.box(rear - k.arcade, arcadeHeight, b - a, x, arcadeHeight / 2, z, `#${tint.getHexString()}`, this.scene, true);
+          this.wall(x - 5, x + 5, a, b, arcadeHeight, `#${tint.getHexString()}`);
           this.box(.06, .34, b - a, side * k.arcade, .17, z, house.paint);
         };
         if (z0 < k.passageZ && z1 > k.passageZ) {
@@ -969,7 +993,9 @@ export class Museum {
     this.obstacles.push({ x: pond.x, z: pond.z, rx: pond.rx + 0.5, rz: pond.rz + 0.5, round: true });
     for (let i = 0; i < 8; i++) {
       const lily = this.botany.lily(i);
-      lily.position.set(pond.x + Math.sin(i * 2.4) * 3, 0.07, pond.z + Math.cos(i * 3.1) * 4);
+      // Lilies grow around the bank, outside the pedal boats' turning circle.
+      const angle = i * Math.PI / 4;
+      lily.position.set(pond.x + Math.sin(angle) * (pond.rx - .65), .07, pond.z + Math.cos(angle) * (pond.rz - .65));
       lily.rotation.y = i * 2.4; this.scene.add(lily);
     }
     // Bandstand landmark on the south lawn.
@@ -991,7 +1017,7 @@ export class Museum {
     gazebo.finish(this.scene).position.set(b.x, 0, b.z);
     this.obstacles.push({ x: b.x, z: b.z, rx: b.r + 0.3, rz: b.r + 0.3, round: true });
     // Trees, beds and benches keep clear of the display sightlines.
-    const spots: [number, number, number][] = [[-58, -14, 1.2], [-26, -14, 1.1], [-58, -58, 1.3], [-26, -58, 1.2], [-34, -50, 1.1], [-56, -34, 1.0], [-26, -40, 1.1], [-50, -20, 1.0]];
+    const spots: [number, number, number][] = [[-58, -14, 1.2], [-26, -14, 1.1], [-58, -58, 1.3], [-24.5, -59, 1.2], [-34, -50, 1.1], [-56, -34, 1.0], [-26, -40, 1.1], [-50, -20, 1.0]];
     spots.forEach(([x, z, size], i) => this.tree(x, z, size, i + 3));
     const beds = this.botany.flowerBeds();
     beds.position.set(-42 + 0, 0, -36 + 92); beds.scale.setScalar(0.6); this.scene.add(beds);
@@ -1381,16 +1407,13 @@ export class Museum {
         rz: s * 3.2 + c * 0.65,
       });
     }
-    const frameColor = "#9a744f";
+    const style = frameFor(exhibit);
+    const frameColor = style ? finishes[style][0] : "#9a744f";
     // A mural is painted straight onto the wall: no frame or mat, only a faint halo that glows until the word is checked.
-    const mural = !!exhibit.artwork?.mural;
+    const mural = !style;
     const frame = mural
       ? this.box(3.0, 3.0, 0.01, 0, 2.85, 0.02, frameColor, group)
-      : this.box(2.64, 3.24, 0.13, 0, 3.15, 0.06, frameColor, group, true);
-    if (!mural) {
-      this.box(2.36, 2.96, 0.035, 0, 3.15, 0.14, "#eee8d7", group);
-      this.box(2.2, 2.2, 0.012, 0, 2.85, 0.165, "#faf7e9", group);
-    }
+      : this.box(2.70, 3.30, 0.13, 0, 3.15, 0.06, frameColor, group, true);
     let texture = this.paintingTextures.get(exhibit.image);
     this.paintingUses.set(exhibit.image, (this.paintingUses.get(exhibit.image) ?? 0) + 1);
     this.activeZone?.paintings.push(exhibit.image);
@@ -1426,6 +1449,7 @@ export class Museum {
       action: "open",
       area: placement.area,
     };
+    if (style) this.frameMounts.add(group, style, target);
     frame.userData.target = target;
     art.userData.target = target;
     frame.material = this.material(frameColor).clone();
@@ -1500,7 +1524,7 @@ export class Museum {
     });
     const banner = this.panel(
       bannerTexture,
-      2.36,
+      mural ? 2.36 : 2.16,
       0.6,
       0,
       4.32,
@@ -1936,7 +1960,7 @@ export class Museum {
     if (!zone.group) return;
     this.scene.remove(zone.group);
     zone.group.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
+      if (object instanceof THREE.Mesh && !object.userData.frameStyle) {
         object.geometry.dispose();
         const mats = Array.isArray(object.material) ? object.material : [object.material];
         for (const material of mats) if (!Array.from(this.materials.values()).includes(material)) material.dispose();
@@ -2159,6 +2183,34 @@ export class Museum {
     this.needsRender = true;
   }
 
+  // Sample the live camera and the walkers, even when the visitor stands still.
+  // Keep a wider radius for leaving an encounter than for starting one.
+  nearbySpeakers(): Neighbour[] {
+    if (this.transition || this.blocked || !this.residentsEnabled) return [];
+    const { x, z } = this.camera.position, room = areaAt(x, z);
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const people: Neighbour[] = [];
+    const add = (id: Speaker, party: string | number, dx: number, dz: number, facing: boolean, name?: string) => {
+      const distance = Math.hypot(dx, dz);
+      if (distance > 7 || distance === 0) return;
+      const front = (-dx * sin - dz * cos) / distance;
+      const pan = (dx * cos - dz * sin) / distance;
+      const close = id === "mascot"
+        ? distance <= 5.5 && front > .54
+        : distance <= (name ? ENCOUNTER_DISTANCE : 4.2) && facing && front > .38;
+      people.push({ id, party, name, distance, pan, close });
+    };
+    const mascot = this.mascot.position;
+    add("mascot", "mascot", mascot.x - x, mascot.z - z, true, "Dinosaur");
+    for (const npc of RESIDENTS) {
+      if (npc.area === room) add(npc.id, npc.id, npc.x - x, npc.z - z, true, npc.name);
+    }
+    for (const p of this.passers) {
+      if (areaAt(p.x, p.z) === room) add(p.id, p.party, p.x - x, p.z - z, p.facing);
+    }
+    return people;
+  }
+
   visitResident(id: string) {
     const resident = RESIDENTS.find(npc => npc.id === id);
     if (!resident) return;
@@ -2206,7 +2258,7 @@ export class Museum {
         if (cheer && !hop && t - cheer.from >= 2.6) this.cheers.delete(resident.id);
         group.position.y = hop;
         const waving = (distance < 5.5 && this.residentsEnabled) || hop > 0;
-        person.update(t, dt, waving);
+        person.update(t, dt, waving, this.speech?.id === resident.id ? this.speech.level() : 0);
         sign.position.y = 2.92 + Math.sin(t * 1.3 + phase) * .05;
         const pennant = group.getObjectByName("pennant");
         if (pennant) pennant.rotation.y = Math.sin(t * 3.1 + phase) * .35;
@@ -2713,6 +2765,7 @@ export class Museum {
     this.clearChallenge();
     this.setGame(null);
     this.life.dispose();
+    this.frameMounts.dispose();
     this.festiveGlow.dispose();
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
@@ -2731,7 +2784,7 @@ export class Museum {
     this.scene.traverse((object) => {
       if (object instanceof THREE.Sprite) object.material.dispose();
       if (object instanceof THREE.Points && object.material === this.festiveGlow) object.geometry.dispose();
-      if (object instanceof THREE.Mesh) {
+      if (object instanceof THREE.Mesh && !object.userData.frameStyle) {
         object.geometry.dispose();
         const mats = Array.isArray(object.material)
           ? object.material

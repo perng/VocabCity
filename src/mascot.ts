@@ -22,6 +22,29 @@ function finger(b: Masonry, a: Point, c: Point, radius: number) {
   b.add(g, mid.x, mid.y, mid.z, skin);
 }
 
+// The wave has splayed fingers. Fold the thumb in and straighten all four
+// fingertips into one plane as the hand approaches the brow.
+function palm(wrist: THREE.Group) {
+  function shape(flat: boolean) {
+    const b = new Masonry();
+    oval(b, skin, -.041, .103, 0, .186, .196, .11, .22);
+    for (let i = 0; i < 4; i++) {
+      const x = i - 1.5;
+      const tip: Point = flat ? [-.061 + x * .087, .391 - .02 * x * x + .012 * x, .02]
+        : [-.094 + x * .123, .376 - .042 * x * x + .029 * x, .02];
+      finger(b, [-.066 + x * .071, .189, 0], tip, .054);
+    }
+    finger(b, [.075, .08, .029], flat ? [.122, .217, .076] : [.216, .222, .063], .065);
+    return b.finish(wrist);
+  }
+  const hand = shape(false), flat = shape(true);
+  flat.removeFromParent();
+  hand.geometry.morphAttributes.position = [flat.geometry.attributes.position];
+  hand.geometry.morphAttributes.normal = [flat.geometry.attributes.normal];
+  hand.updateMorphTargets();
+  return (amount: number) => { hand.morphTargetInfluences![0] = amount; };
+}
+
 // Wrap a full turn onto the first vertex of each row so both edges share normals.
 function joinSeam(g: THREE.BufferGeometry, columns: number) {
   const index = g.getIndex()!;
@@ -92,6 +115,8 @@ function head(parent: THREE.Group) {
     });
   }
 
+  b.finish(parent);
+
   // Layers of the smile bend around the snout, including the tiny single tooth.
   const top = (t: number) => -.26 + .072 * t * t;
   const bottom = (t: number) => -.516 + .328 * t * t;
@@ -111,7 +136,26 @@ function head(parent: THREE.Group) {
     const t = 2 * u - 1;
     return face(.256 * t, (upper ? top(t) : bottom(t)) + (v - .5) * .014, .019);
   });
-  b.finish(parent);
+  const mouth = b.finish(parent);
+  mouth.name = "story-mouth";
+  const points = mouth.geometry.getAttribute("position");
+  // Fit the tongue, tooth and lip to the same rounded muzzle at each opening.
+  // The half-closed pose keeps the tongue above the curved skin as it rises.
+  mouth.geometry.morphAttributes.position = [.5, .93].map(closed => {
+    const target = points.clone();
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), y = points.getY(i);
+      const raise = Math.max(0, top(x / .255) - y) * closed;
+      target.setXYZ(i, x, y + raise, points.getZ(i) + face(x, y + raise)[2] - face(x, y)[2]);
+    }
+    return target;
+  });
+  mouth.updateMorphTargets();
+  return (closed: number) => {
+    const blend = mouth.morphTargetInfluences!;
+    blend[1] = THREE.MathUtils.clamp((closed - .5) / .43, 0, 1);
+    blend[0] = Math.min(2 * closed, 1 - blend[1]);
+  };
 }
 
 function torso(parent: THREE.Group) {
@@ -219,15 +263,16 @@ export function buildMascot(parent: THREE.Group) {
   tailBase.position.set(.087, .803, -.14);
   arm.position.set(-.378, 1.506, .034);
   wrist.position.set(-.675, .578, .162);
+  wrist.name = "saluting-hand";
 
   feet(parent);
   tail(tailBase);
   torso(body);
-  head(neck);
+  const smile = head(neck);
 
   const b = new Masonry();
   const path = new THREE.QuadraticBezierCurve3(new THREE.Vector3(.092, -.046, 0),
-    new THREE.Vector3(-.429, .18, .064), new THREE.Vector3(-.718, .67, .162));
+    new THREE.Vector3(-.429, .18, .064), new THREE.Vector3(-.692, .618, .162));
   const rings = 14, sides = 16;
   const sleeve = new THREE.TubeGeometry(path, rings, 1, sides);
   const { position, normal } = sleeve.attributes;
@@ -240,27 +285,39 @@ export function buildMascot(parent: THREE.Group) {
   }
   b.add(sleeve, 0, 0, 0, skin);
   b.finish(arm);
-  oval(b, skin, -.041, .103, 0, .186, .196, .11, .22);
-  for (let i = 0; i < 4; i++) {
-    const x = i - 1.5;
-    finger(b, [-.066 + x * .071, .189, 0],
-      [-.094 + x * .123, .376 - .042 * x * x + .029 * x, .02], .054);
-  }
-  finger(b, [.075, .08, .029], [.216, .222, .063], .065);
-  b.finish(wrist);
+  const flatten = palm(wrist);
 
-  let greeting = 0;
-  function update(t: number, dt: number, nearby: boolean) {
+  let greeting = 0, telling = 0;
+  const { lerp, smootherstep, damp, clamp } = THREE.MathUtils;
+  function update(t: number, dt: number, nearby: boolean, saluteSeconds?: number, speechLevel?: number) {
     greeting += ((nearby ? 1 : 0) - greeting) * (1 - Math.exp(-4 * dt));
+    telling = damp(telling, speechLevel === undefined ? 0 : 1, 15, dt);
+    const voice = clamp(speechLevel ?? 0, 0, 1);
+    smile(.93 * telling * (1 - voice));
+
+    // Draw the hand out first, bring the fingertips to the temple and give a
+    // small nod while holding the salute. Release the wrist before the arm.
+    const s = saluteSeconds ?? 0;
+    const lift = (a: number, b: number, c: number, d: number) =>
+      smootherstep(s, a, b) * (1 - smootherstep(s, c, d));
+    const ready = lift(0, .17, .17, .45), salute = lift(.11, .55, 1.18, 1.65);
+    const hand = lift(.17, .54, 1.13, 1.58), nod = lift(.54, .79, .79, 1.13);
     const breath = Math.sin(t * 2.18);
-    const wave = Math.sin(t * 6.55) * (.62 + .38 * Math.cos(t * 2.22));
+    const wave = Math.sin(t * 6.55) * (.62 + .38 * Math.cos(t * 2.22)) * (1 - telling);
     body.scale.y = 1 + .006 * breath;
-    neck.rotation.set(.015 + .034 * breath + .09 * greeting, -.107 + .045 * Math.sin(t * 1.64),
-      -.178 + .047 * Math.sin(t * 1.87));
-    arm.rotation.z = .015 - .106 * greeting + .053 * wave;
-    wrist.rotation.z = .12 + (.15 + .237 * greeting) * wave;
-    wrist.rotation.x = .085 * Math.sin(t * 6.55 - .62);
-    tailBase.rotation.y = .153 * Math.sin(t * 2.43);
+    neck.position.set(.043 - .089 * salute, 2.478 - .055 * salute - .032 * nod, .117);
+    neck.rotation.set(
+      lerp(.015 + .034 * breath + .09 * greeting + .033 * voice, .11, salute) + .11 * nod,
+      lerp(-.107 + .045 * Math.sin(t * 1.64), 0, salute),
+      lerp(-.178 + .047 * Math.sin(t * 1.87) + .11 * telling, .18, salute));
+    arm.position.set(-.378, 1.506 + .19 * salute, .034 + .12 * salute);
+    arm.rotation.set(.265 * salute, 0,
+      lerp(.015 - .106 * greeting + .053 * wave + .18 * ready + .48 * telling, -.32, salute));
+    flatten(hand);
+    wrist.scale.x = 1 - .22 * hand;
+    wrist.rotation.set(.085 * Math.sin(t * 6.55 - .62) * (1 - hand), -.28 * hand,
+      lerp(.12 + (.15 + .237 * greeting) * wave + .15 * ready, -.83, hand));
+    tailBase.rotation.y = .153 * Math.sin(t * 2.43) + .18 * salute;
     tailBase.rotation.z = .047 * Math.sin(t * 2.43 - .78);
   }
   update(0, 0, false);
