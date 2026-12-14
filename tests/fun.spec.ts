@@ -74,12 +74,12 @@ test('opening the last painting of a house celebrates it, lights its lanterns an
   test.setTimeout(90000);
   const ids = ROOM_WORDS[house];
   await enter(page, { 'vocabhall.visited.v1': ids.slice(1) });
-  await page.evaluate((room) => (window as any).__museum.goToRoom(room), house);
+  await page.evaluate((room) => (window as any).__city.goToRoom(room), house);
   await expect(page.locator('.visit-progress')).toHaveAttribute('data-state', 'started');
   await expect(page.locator('.visit-progress .place-progress strong')).toHaveText(`${ids.length - 1} / ${ids.length}`);
   await expect(page.locator('.word-dots i[data-state=seen]')).toHaveCount(ids.length - 1);
   const lit = () => page.evaluate((room) => {
-    const zone = (window as any).__museum.zones.find((z: any) => z.room === room);
+    const zone = (window as any).__city.zones.find((z: any) => z.room === room);
     return zone?.marks?.glass.map((g: any) => g.emissiveIntensity > 0) ?? null;
   }, house);
   await expect.poll(lit).toEqual([false, false]);
@@ -93,14 +93,14 @@ test('opening the last painting of a house celebrates it, lights its lanterns an
   await page.evaluate((ids) => localStorage.setItem('vocabhall.learned.v1', JSON.stringify(ids.slice(1))), ids);
   await page.reload();
   await page.getByRole('button', { name: 'Start exploring', exact: true }).click();
-  await page.evaluate((room) => (window as any).__museum.goToRoom(room), house);
+  await page.evaluate((room) => (window as any).__city.goToRoom(room), house);
   await openFromCollection(page, exhibits.find((e) => e.id === ids[0])!);
   await page.getByRole('dialog').getByRole('checkbox', { name: `Learned: ${exhibits.find((e) => e.id === ids[0])!.word}` }).check();
   await expect(page.locator('.milestone-banner')).toContainText('House mastered!');
   await page.keyboard.press('Escape');
   await expect(page.locator('.visit-progress')).toHaveAttribute('data-state', 'mastered');
-  await expect.poll(() => page.evaluate((room) => (window as any).__museum.zones.find((z: any) => z.room === room)?.marks?.stars.every((s: any) => s.visible), house)).toBe(true);
-  await page.getByRole('button', { name: 'Open museum floor map', exact: true }).click();
+  await expect.poll(() => page.evaluate((room) => (window as any).__city.zones.find((z: any) => z.room === room)?.marks?.stars.every((s: any) => s.visible), house)).toBe(true);
+  await page.getByRole('button', { name: 'Open city map', exact: true }).click();
   await expect(page.locator(`.expanded-floorplan rect[data-state=mastered]`)).toHaveCount(1);
 });
 
@@ -116,7 +116,7 @@ test('today\'s walk marks finds, completes with a streak and shows stars in the 
   const chip = page.locator('.walk-chip');
   await expect(chip).toContainText('0 / 5');
   await expect(chip.locator('em')).toHaveText('1');
-  expect(await page.evaluate(() => (window as any).__museum.walkMarkers.length)).toBeGreaterThanOrEqual(5);
+  expect(await page.evaluate(() => (window as any).__city.walkMarkers.length)).toBeGreaterThanOrEqual(5);
   await expect(page.locator('.minimap .walk-target').first()).toBeAttached();
   await chip.click();
   const dialog = page.getByRole('dialog', { name: "Today's walk" });
@@ -132,7 +132,7 @@ test('today\'s walk marks finds, completes with a streak and shows stars in the 
   await expect(page.locator('.milestone-live')).toContainText("Today's walk is complete! 2 days in a row", { timeout: 15000 });
   await expect(chip).toHaveAttribute('data-complete', 'true');
   await expect(chip.locator('em')).toHaveText('2');
-  expect(await page.evaluate(() => (window as any).__museum.walkMarkers.length)).toBe(0);
+  expect(await page.evaluate(() => (window as any).__city.walkMarkers.length)).toBe(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.daily.v1')!));
   expect(saved.completed).toEqual([before, day]);
   expect(saved.found.sort()).toEqual([...ids].sort());
@@ -142,7 +142,7 @@ test('the city moves near the visitor, pauses behind dialogs, and residents wave
   test.setTimeout(90000);
   await enter(page);
   const gulls = () => page.evaluate(() => {
-    const m = (window as any).__museum; const points: number[] = [];
+    const m = (window as any).__city; const points: number[] = [];
     m.scene.traverse((o: any) => { if (o.type === 'Group' && o.children[0]?.geometry?.parameters?.radius === 0.16) points.push(o.position.x, o.position.y, o.position.z); });
     return points;
   });
@@ -152,7 +152,7 @@ test('the city moves near the visitor, pauses behind dialogs, and residents wave
   expect(await gulls()).not.toEqual(a);
   // Luca stands on the quay beside the entrance and waves at a visitor who can chat.
   const wristHeight = () => page.evaluate(() => {
-    const luca = (window as any).__museum.scene.getObjectByName('resident:sailor');
+    const luca = (window as any).__city.scene.getObjectByName('resident:sailor');
     return luca.getObjectByName('waving-hand').getWorldPosition(luca.position.clone()).y;
   });
   await expect.poll(wristHeight).toBeGreaterThan(1.65);
@@ -218,12 +218,12 @@ test('a neighbour\'s favour sends you looking by meaning, then grows the friends
   await expect(page.locator('.friendship svg[fill=currentColor]')).toHaveCount(1);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.favours.v1')!).sailor);
   expect(saved).toEqual({ level: 1, active: null, asked: favour.active.ids });
-  expect(await page.evaluate(() => (window as any).__museum.friendship.sailor)).toBe(1);
-  expect(await page.evaluate(() => !!(window as any).__museum.scene.getObjectByName('gift:sailor'))).toBe(true);
+  expect(await page.evaluate(() => (window as any).__city.friendship.sailor)).toBe(1);
+  expect(await page.evaluate(() => !!(window as any).__city.scene.getObjectByName('gift:sailor'))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(chip).toHaveCount(0);
   // Luca hops for joy once the chat closes.
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.scene.getObjectByName('resident:sailor').position.y)).toBeGreaterThan(0.05);
+  await expect.poll(() => page.evaluate(() => (window as any).__city.scene.getObjectByName('resident:sailor').position.y)).toBeGreaterThan(0.05);
   // The next favour avoids words already asked for.
   await page.getByRole('button', { name: 'Talk to Luca', exact: true }).click();
   await page.getByRole('button', { name: "I'll look for them", exact: true }).click();
@@ -280,7 +280,7 @@ test('a painting that lost its label asks for its word before opening, then gets
   const settled = exhibits.filter((e) => e.room > 20).slice(0, 12).map((e) => e.id);
   await enter(page, { 'vocabhall.visited.v1': settled, 'vocabhall.labels.v1': { day, ids: [target.id], restored: [], total: 4 } });
   const state = () => page.evaluate((id) => {
-    const m = (window as any).__museum; let banner = false, note = true;
+    const m = (window as any).__city; let banner = false, note = true;
     m.scene.traverse((o: any) => {
       if (o.userData.wordBanner && o.userData.target.exhibit.id === id) banner = o.material.map === m.lostTexture;
       if (o.userData.captionFor === id) note = o.visible;
@@ -288,7 +288,7 @@ test('a painting that lost its label asks for its word before opening, then gets
     return { banner, note };
   }, target.id);
   await expect.poll(state).toEqual({ banner: true, note: false });
-  await page.evaluate((id) => { const m = (window as any).__museum; m.options.onSelect(m.options.exhibits.find((e: any) => e.id === id), 0); }, target.id);
+  await page.evaluate((id) => { const m = (window as any).__city; m.options.onSelect(m.options.exhibits.find((e: any) => e.id === id), 0); }, target.id);
   const dialog = page.getByRole('dialog', { name: 'A label blew away!' });
   await expect(dialog.locator('.label-choices button')).toHaveCount(3);
   await dialog.locator('.label-choices button').filter({ hasNotText: new RegExp(`^${target.word}$`) }).first().click();
@@ -366,14 +366,14 @@ test('a street challenge appears underfoot; stepping on the right word wins it',
   test.setTimeout(90000);
   await enter(page, { 'vocabhall.challenges.v1': { won: 2, off: false } });
   // The Gate Square is open ground; face along the square so the tiles fit.
-  await page.evaluate(() => { const m = (window as any).__museum; m.camera.position.set(0, 1.78, 40); m.yaw = 0; m.needsRender = true; });
+  await page.evaluate(() => { const m = (window as any).__city; m.camera.position.set(0, 1.78, 40); m.yaw = 0; m.needsRender = true; });
   await expect.poll(() => page.evaluate(() => (window as any).__offerChallenge())).toBe(true);
   const card = page.getByRole('region', { name: 'Street challenge' });
   await expect(card.locator('.challenge-options button')).toHaveCount(3);
   const clue = await card.locator('strong').innerText();
   const answer = exhibits.find((e) => e.definition === clue)!;
   const tiles = () => page.evaluate(() => {
-    const m = (window as any).__museum, group = m.challenge?.group; const out: Record<string, number[]> = {};
+    const m = (window as any).__city, group = m.challenge?.group; const out: Record<string, number[]> = {};
     group?.children.forEach((c: any) => { if (c.userData.challengeAnswer) { const p = c.getWorldPosition(c.position.clone()); out[c.userData.challengeAnswer] = [p.x, p.z]; } });
     return out;
   });
@@ -383,18 +383,18 @@ test('a street challenge appears underfoot; stepping on the right word wins it',
   await card.locator('.challenge-options button').filter({ hasNotText: new RegExp(`^${answer.word}$`) }).first().click();
   await expect(card.locator('button[data-wrong=true]')).toHaveCount(1);
   expect(Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.review.v1')!)))).toEqual([answer.id]);
-  await page.evaluate(([x, z]) => { const m = (window as any).__museum; m.camera.position.set(x, 1.78, z); m.needsRender = true; }, positions[answer.id]);
+  await page.evaluate(([x, z]) => { const m = (window as any).__city; m.camera.position.set(x, 1.78, z); m.needsRender = true; }, positions[answer.id]);
   await expect(card).toHaveAttribute('data-solved', 'true');
   await expect(page.locator('.milestone-live')).toContainText(`Well stepped! ${answer.word} · 3 street challenges won`);
   await expect(card).toHaveCount(0, { timeout: 6000 });
-  expect(await page.evaluate(() => (window as any).__museum.challengeActive)).toBe(false);
+  expect(await page.evaluate(() => (window as any).__city.challengeActive)).toBe(false);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.challenges.v1')!))).toEqual({ won: 3, off: false });
   // Walking away lets a challenge go; turning them off keeps them away.
-  await page.evaluate(() => { const m = (window as any).__museum; m.camera.position.set(0, 1.78, 40); m.yaw = 0; });
+  await page.evaluate(() => { const m = (window as any).__city; m.camera.position.set(0, 1.78, 40); m.yaw = 0; });
   await expect.poll(() => page.evaluate(() => (window as any).__offerChallenge())).toBe(true);
-  await page.evaluate(() => { const m = (window as any).__museum; m.camera.position.set(0, 1.78, 14); m.needsRender = true; });
+  await page.evaluate(() => { const m = (window as any).__city; m.camera.position.set(0, 1.78, 14); m.needsRender = true; });
   await expect(page.getByRole('region', { name: 'Street challenge' })).toHaveCount(0);
-  await page.evaluate(() => { const m = (window as any).__museum; m.camera.position.set(0, 1.78, 40); m.yaw = 0; });
+  await page.evaluate(() => { const m = (window as any).__city; m.camera.position.set(0, 1.78, 40); m.yaw = 0; });
   await expect.poll(() => page.evaluate(() => (window as any).__offerChallenge())).toBe(true);
   await page.getByRole('button', { name: 'Turn off street challenges', exact: true }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.challenges.v1')!).off)).toBe(true);
@@ -406,7 +406,7 @@ test('the golden painting twinkles, gives hints on request, and counts only when
   const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const golden = exhibits.find((e) => e.room === 0)!;
   await enter(page, { 'vocabhall.golden.v1': { day, id: golden.id, found: false, hints: 0, total: 1 } });
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.golden?.sprites.length ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window as any).__city.golden?.sprites.length ?? 0)).toBeGreaterThan(0);
   // Opening it from the collection does not count.
   await openFromCollection(page, golden);
   await page.keyboard.press('Escape');
@@ -421,23 +421,23 @@ test('the golden painting twinkles, gives hints on request, and counts only when
   await page.keyboard.press('Escape');
   await expect(page.locator('.minimap .golden-target').first()).toBeAttached();
   // Clicking it in the city finds it.
-  await page.evaluate((id) => { const m = (window as any).__museum; m.options.onSelect(m.options.exhibits.find((e: any) => e.id === id), 0); }, golden.id);
+  await page.evaluate((id) => { const m = (window as any).__city; m.options.onSelect(m.options.exhibits.find((e: any) => e.id === id), 0); }, golden.id);
   await expect(page.locator('.milestone-live')).toContainText(`You found today's golden painting! ${golden.word} · 2 golden paintings found`);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.golden.v1')!))).toMatchObject({ found: true, total: 2, hints: 3 });
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.golden)).toBeNull();
+  await expect.poll(() => page.evaluate(() => (window as any).__city.golden)).toBeNull();
 });
 
 test('learned words hang in the evening sky as constellations that open their flashcards', async ({ page }) => {
   const learned = exhibits.slice(10, 13);
   await page.clock.setFixedTime(await page.evaluate(() => new Date().setHours(12, 0, 0, 0)));
   await enter(page, { 'vocabhall.learned.v1': learned.map((e) => e.id) });
-  const sky = () => page.evaluate(() => { const g = (window as any).__museum.scene.getObjectByName('sky-words'); return g ? [...new Set(g.children.map((c: any) => c.userData.skyWord).filter(Boolean))] : []; });
+  const sky = () => page.evaluate(() => { const g = (window as any).__city.scene.getObjectByName('sky-words'); return g ? [...new Set(g.children.map((c: any) => c.userData.skyWord).filter(Boolean))] : []; });
   expect(await sky()).toEqual([]);
   await page.getByRole('button', { name: 'Switch to evening light' }).click();
   await expect.poll(sky).toEqual(learned.map((e) => e.id));
   // Click the first constellation's label on screen.
   const point = await page.evaluate((id) => {
-    const m = (window as any).__museum, g = m.scene.getObjectByName('sky-words');
+    const m = (window as any).__city, g = m.scene.getObjectByName('sky-words');
     const label = g.children.find((c: any) => c.type === 'Sprite' && c.userData.skyWord === id && c.scale.x > 20);
     const p = label.getWorldPosition(label.position.clone());
     const dx = p.x - m.camera.position.x, dz = p.z - m.camera.position.z, dy = p.y - m.camera.position.y;
@@ -455,12 +455,12 @@ test('learned words hang in the evening sky as constellations that open their fl
 
 test('a street challenge tile can be clicked as well as stepped on', async ({ page }) => {
   await enter(page, { 'vocabhall.challenges.v1': { won: 0, off: false } });
-  await page.evaluate(() => { const m = (window as any).__museum; m.camera.position.set(0, 1.78, 40); m.yaw = 0; m.pitch = -0.3; m.needsRender = true; });
+  await page.evaluate(() => { const m = (window as any).__city; m.camera.position.set(0, 1.78, 40); m.yaw = 0; m.pitch = -0.3; m.needsRender = true; });
   await expect.poll(() => page.evaluate(() => (window as any).__offerChallenge())).toBe(true);
   const clue = await page.getByRole('region', { name: 'Street challenge' }).locator('strong').innerText();
   const answer = exhibits.find((e) => e.definition === clue)!;
   const point = await page.evaluate((id) => {
-    const m = (window as any).__museum; m.camera.rotation.set(m.pitch, m.yaw, 0, 'YXZ'); m.camera.updateMatrixWorld();
+    const m = (window as any).__city; m.camera.rotation.set(m.pitch, m.yaw, 0, 'YXZ'); m.camera.updateMatrixWorld();
     const tile = m.challenge.group.children.find((c: any) => c.userData.challengeAnswer === id);
     const v = tile.getWorldPosition(tile.position.clone()).project(m.camera), r = m.renderer.domElement.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
@@ -472,7 +472,7 @@ test('a street challenge tile can be clicked as well as stepped on', async ({ pa
 test('the cistern offers echoes: hear a word through the echo and pick it, three times', async ({ page }) => {
   test.setTimeout(90000);
   await enter(page);
-  await page.evaluate(() => (window as any).__museum.goToRoom(13));
+  await page.evaluate(() => (window as any).__city.goToRoom(13));
   const card = page.getByRole('region', { name: 'Cistern echoes' });
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Listen to the echo' }).click();
@@ -492,7 +492,7 @@ test('the cistern offers echoes: hear a word through the echo and pick it, three
 test('once Luca is a friend, his boat sails round the harbour', async ({ page }) => {
   const boat = () => page.evaluate(() => {
     let found: number[] = [];
-    (window as any).__museum.scene.traverse((o: any) => { if (o.geometry?.parameters?.radius === 1 && o.material?.color?.getHexString?.() === '73959e') { const p = o.parent.position; found = [p.x, p.z]; } });
+    (window as any).__city.scene.traverse((o: any) => { if (o.geometry?.parameters?.radius === 1 && o.material?.color?.getHexString?.() === '73959e') { const p = o.parent.position; found = [p.x, p.z]; } });
     return found;
   });
   await enter(page);
@@ -525,7 +525,7 @@ test('the visitor\'s guide unrolls as a scroll from the quay stand, the help dia
   await expect(scroll).toHaveCount(0);
   // From the reading stand on the quay: face it and click the scroll.
   const point = await page.evaluate(() => {
-    const m = (window as any).__museum; m.camera.position.set(0.35, 1.78, 58);
+    const m = (window as any).__city; m.camera.position.set(0.35, 1.78, 58);
     let stand: any; m.scene.traverse((o: any) => { if (o.userData.guide && o.isGroup && !stand && o.parent === m.scene) stand = o; });
     m.yaw = Math.atan2(-(stand.position.x - 0.35), -(stand.position.z - 58)); m.pitch = -0.35; m.needsRender = true;
     m.camera.rotation.set(m.pitch, m.yaw, 0, 'YXZ'); m.camera.updateMatrixWorld();

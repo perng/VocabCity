@@ -58,11 +58,11 @@ async function enter(page: Page, room: number) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start exploring', exact: true }).click();
   // Public navigation positions the visitor; all motion under test uses real keyboard events.
-  await page.evaluate(room => (window as any).__museum.goToRoom(room), room);
-  await expect.poll(() => page.evaluate(() => !!(window as any).__museum.transition)).toBe(false);
+  await page.evaluate(room => (window as any).__city.goToRoom(room), room);
+  await expect.poll(() => page.evaluate(() => !!(window as any).__city.transition)).toBe(false);
 }
 const position = (page: Page) => page.evaluate(() => {
-  const p = (window as any).__museum.camera.position;
+  const p = (window as any).__city.camera.position;
   return {x: p.x, z: p.z};
 });
 const distance = (a: {x: number; z: number}, b: {x: number; z: number}) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -89,7 +89,7 @@ test('holding W accelerates, releasing or opening a dialog resets speed, and rev
   expect(distance(restart, reverse)).toBeGreaterThan(10);
   expect(distance(restart, reverse)).toBeLessThan(20);
   await page.keyboard.down('w'); await page.waitForTimeout(3400);
-  await page.getByRole('button', {name: 'Floor map', exact: true}).click();
+  await page.getByRole('button', {name: 'City map', exact: true}).click();
   await page.keyboard.up('w');
   const paused = await position(page);
   await page.waitForTimeout(300);
@@ -105,8 +105,8 @@ test('running cannot cross a rotated house wall or an unbridged canal edge', asy
   let p = await position(page);
   expect(houseLocal(ROOT_START, p.x, p.z).z).toBeGreaterThanOrEqual(-ROOT_ROOM.depth / 2 + .59);
   expect(houseLocal(ROOT_START, p.x, p.z).z).toBeLessThan(-5);
-  await page.evaluate(() => (window as any).__museum.goToRoom(100001));
-  await expect.poll(() => page.evaluate(() => !!(window as any).__museum.transition)).toBe(false);
+  await page.evaluate(() => (window as any).__city.goToRoom(100001));
+  await expect.poll(() => page.evaluate(() => !!(window as any).__city.transition)).toBe(false);
   await page.keyboard.down('w'); await page.waitForTimeout(5000); await page.keyboard.up('w');
   p = await position(page);
   expect(p.z).toBeGreaterThanOrEqual(CITY.canal.z1 - 4.01);
@@ -138,7 +138,7 @@ test('every landmark can be walked to from the landing', async ({ page }) => {
   const bounds = { x0: -CITY.market.x1 - 20, x1: CITY.mole.x1 + 10, z0: CITY.promenade.z0 - 2, z1: CITY.mole.z1 + 2 };
   const poses = DISTRICTS.filter((d) => d.kind !== 'wall').map((d) => ({ name: d.landmark, ...d.pose }));
   const unreachable = await page.evaluate(({ bounds, poses, entry }) => {
-    const m = (window as any).__museum, S = 0.5;
+    const m = (window as any).__city, S = 0.5;
     const W = Math.ceil((bounds.x1 - bounds.x0) / S) + 1, H = Math.ceil((bounds.z1 - bounds.z0) / S) + 1;
     const idx = (x: number, z: number) => Math.round((z - bounds.z0) / S) * W + Math.round((x - bounds.x0) / S);
     const ok = new Uint8Array(W * H), seen = new Uint8Array(W * H);

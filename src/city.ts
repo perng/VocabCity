@@ -55,7 +55,7 @@ import {
 } from "./layout";
 
 export type Pose = { x: number; z: number; yaw: number; room: number };
-type MuseumOptions = {
+type CityOptions = {
   locale: string;
   exhibits: Exhibit[];
   rooms: Room[];
@@ -111,7 +111,7 @@ type Zone = {
 const ZONE_BUILD_DISTANCE = 64;
 const ZONE_RELEASE_DISTANCE = 104;
 
-export class Museum {
+export class City {
   private scene = new THREE.Scene();
   private life = new CityLife(this.scene);
   private lastLife = 0;
@@ -204,7 +204,7 @@ export class Museum {
 
   constructor(
     private host: HTMLElement,
-    private options: MuseumOptions,
+    private options: CityOptions,
   ) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -219,10 +219,7 @@ export class Museum {
     // Architecture and trees are static: bake their shadows once, not per frame.
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
-    this.renderer.domElement.setAttribute(
-      "aria-label",
-      "Walkable 3D vocabulary museum. Drag to look, use W A S D or arrow keys to walk, and click a painting to study it.",
-    );
+    this.updateCanvasLabel();
     this.renderer.domElement.tabIndex = 0;
     host.appendChild(this.renderer.domElement);
     this.scene.background = new THREE.Color("#cfe0e6");
@@ -276,7 +273,7 @@ export class Museum {
     window.addEventListener("keyup", this.keyUp);
     window.addEventListener("blur", this.clearInput);
     this.renderer.setAnimationLoop(this.animate);
-    if (import.meta.env.DEV) (window as unknown as { __museum?: Museum }).__museum = this;
+    if (import.meta.env.DEV) (window as unknown as { __city?: City }).__city = this;
     options.onReady();
   }
 
@@ -1574,7 +1571,7 @@ export class Museum {
     // In root houses the plaque spells out the word's pieces, so it hides with a lost label.
     plaque.userData.captionFor = exhibit.id;
     this.applyLostLabel(plaque);
-    // Examples sit beside the framed sticker, like a museum curator's note.
+    // Examples sit beside the framed sticker, like a curator's note.
     const example = this.canvasTexture(
       500,
       960,
@@ -2083,7 +2080,7 @@ export class Museum {
   private contextLost = (event: Event) => {
     event.preventDefault();
     this.options.onError(
-      "The 3D view was interrupted. Your collection is safe. Reload the page to return to the museum.",
+      "The 3D view was interrupted. Your collection is safe. Reload the page to return to the city.",
     );
   };
 
@@ -2277,8 +2274,15 @@ export class Museum {
     }
     this.needsRender = true;
   }
+  private updateCanvasLabel() {
+    this.renderer.domElement.setAttribute(
+      "aria-label",
+      translate("Vocab City in 3D. Drag to look, use W A S D or arrow keys to walk, and click a painting to study it.", this.options.locale),
+    );
+  }
   setLocale(locale: string) {
     this.options.locale = locale;
+    this.updateCanvasLabel();
     this.localizedTextures.forEach((redraw) => redraw());
     for (const zone of this.zones) zone.localized.forEach((redraw) => redraw());
     this.needsRender = true;

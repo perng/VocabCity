@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import greetings from "./greetings.json" with { type: "json" };
-import type { Museum } from "./museum";
+import type { City } from "./city";
 import { assetUrl } from "./types";
 
 export type Speaker = keyof typeof greetings;
@@ -61,7 +61,7 @@ function mouthLevel(ctx: AudioContext, buffer: AudioBuffer, start: number) {
   };
 }
 
-export function useGreetings(museum: RefObject<Museum | null>, exploring: boolean) {
+export function useGreetings(cityRef: RefObject<City | null>, exploring: boolean) {
   const [enabled, setEnabled] = useState(() => {
     try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
   });
@@ -90,7 +90,7 @@ export function useGreetings(museum: RefObject<Museum | null>, exploring: boolea
   }, [enabled]);
 
   useLayoutEffect(() => {
-    const city = museum.current;
+    const city = cityRef.current;
     if (!city || !exploring) return;
     let request: AbortController | null = null;
     let source: AudioBufferSourceNode | null = null;
@@ -194,7 +194,7 @@ export function useGreetings(museum: RefObject<Museum | null>, exploring: boolea
       document.removeEventListener("visibilitychange", visibility);
       stop();
     };
-  }, [museum, enabled, exploring, encounters]);
+  }, [cityRef, enabled, exploring, encounters]);
 
   return { enabled, caption, toggle: () => {
     if (!enabled) unlock();

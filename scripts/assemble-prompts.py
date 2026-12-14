@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 AUTHORING = ROOT / 'output/artwork/authoring'
 TEMPLATE = '''Use case: stylized-concept.
-Asset: one original high-resolution museum artwork expressing the vocabulary word "{word}".
+Asset: one original high-resolution artwork for Vocab City expressing the vocabulary word "{word}".
 Subject: {subject}
 Style/medium: {style}
 Composition: a complete square artwork, flat straight-on reproduction filling the entire image edge to edge, carefully composed and rich in details that reward close viewing. Render at the highest supported square resolution, at least 1024 pixels per side.

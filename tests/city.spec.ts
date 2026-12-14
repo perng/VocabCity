@@ -81,7 +81,7 @@ test('the Town Hall opens through its door, and open-air displays in the park an
   await page.route('https://youglish.com/public/emb/widget.js', route => route.abort());
   await enter(page);
   const x = world(page, 'x'), z = world(page, 'z');
-  await page.getByRole('button', { name: 'Floor map', exact: true }).click();
+  await page.getByRole('button', { name: 'City map', exact: true }).click();
   await page.locator('.room-list > button').filter({ hasText: room(6) }).click();
   await expect(heading(page)).toHaveText(room(6));
   await hold(page, 'w', async () => (await x()) > CITY.townHall.x1 - 6);
@@ -152,7 +152,7 @@ test('the Old Town canal blocks the way except at bridges, and lanes open into c
   await enter(page);
   expect(collection.rooms).toHaveLength(GALLERY_COUNT);
   const x = world(page, 'x'), z = world(page, 'z');
-  await page.getByRole('button', { name: 'Floor map', exact: true }).click();
+  await page.getByRole('button', { name: 'City map', exact: true }).click();
   await page.locator('.wing-shortcuts > button').filter({ hasText: 'The Old Town' }).click();
   await expect(heading(page)).toHaveText('The Old Town');
   // Straight ahead is water: the visitor stops at the canal head.
@@ -193,7 +193,7 @@ test('root houses show their pieces, link the family, and shared words open in t
     };
   });
   await enter(page);
-  await page.getByRole('button', { name: 'Floor map', exact: true }).click();
+  await page.getByRole('button', { name: 'City map', exact: true }).click();
   await expect(page.locator('.root-grid > button')).toHaveCount(ROOT_COUNT);
   await expect(page.locator('.root-grid-heading .eyebrow').first()).toContainText('ROOT FAMILY HOUSES');
   await page.locator('.root-grid > button').filter({ has: page.locator('em', { hasText: /^struct$/ }) }).click();
@@ -248,13 +248,13 @@ test('a phone follows the localized next-stop route through the landmarks and in
     await expect(page.locator('.gallery-heading strong')).toHaveText(`字根家族 · ${root}`);
   }
   await page.screenshot({ path: 'test-results/city-mobile-house.png' });
-  await page.getByRole('button', { name: '展館地圖', exact: true }).click();
+  await page.getByRole('button', { name: '城市地圖', exact: true }).click();
   await expect(page.locator('.room-list > button')).toHaveCount(17);
   await expect(page.locator('.wing-shortcuts > button')).toHaveCount(9);
   await page.locator('.root-grid').first().locator('> button').last().click();
   await expect(page.locator('.gallery-heading strong')).toHaveText('字根家族 · volv');
   // Only the last house of all leads back to the square; it sits in the final level lane.
-  await page.getByRole('button', { name: '展館地圖', exact: true }).click();
+  await page.getByRole('button', { name: '城市地圖', exact: true }).click();
   await page.locator('.root-grid').last().locator('> button').last().click();
   await expect(page.locator('.gallery-heading strong')).toHaveText(zhName(collection.rooms.length - 1));
   await page.getByRole('button', { name: '回到廣場 · 主教座堂廣場', exact: true }).click();

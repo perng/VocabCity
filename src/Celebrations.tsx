@@ -5,7 +5,7 @@ import { assetUrl } from "./types";
 // a right answer, a stamp or a finished house. Pure decoration, hidden from assistive tech.
 export type Burst = "spark" | "confetti";
 type Particle = { id: number; x: number; y: number; dx: number; dy: number; spin: number; color: string; size: number; delay: number; round: boolean };
-const EVENT = "vocabhall:celebrate";
+const EVENT = "vocabcity:celebrate";
 const COLORS = ["#d9a22e", "#e8c15d", "#56735c", "#8fb08f", "#b8453a", "#6f9fa4", "#f4e7c5"];
 let lastPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, at: 0 };
 
@@ -16,7 +16,7 @@ export function celebrate(kind: Burst = "spark", at?: { x: number; y: number }) 
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { kind, x: origin.x, y: origin.y } }));
 }
 
-const ANNOUNCE = "vocabhall:announce";
+const ANNOUNCE = "vocabcity:announce";
 /** A short ribbon over everything, for milestones such as a finished house. */
 export function announce(title: string, detail = "", now = false) {
   window.dispatchEvent(new CustomEvent(ANNOUNCE, { detail: { title, detail, now } }));

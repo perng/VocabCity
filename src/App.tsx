@@ -54,13 +54,13 @@ import {
   X,
 } from "lucide-react";
 import collection from "./collection.json";
-import { MuseumGames } from "./MuseumGames";
+import { CityGames } from "./CityGames";
 import { GuideScroll } from "./GuideScroll";
 import { FavourCard, ResidentAvatar, ResidentQuiz } from "./ResidentQuiz";
 import { RESIDENTS, nearbyResident, type Resident } from "./residents";
 import { readPassport } from "./games";
 import { PassportStamps } from "./Passport";
-import { Museum, exhibitPlacements, familyIn, registerFamilySizes, type Pose } from "./museum";
+import { City, exhibitPlacements, familyIn, registerFamilySizes, type Pose } from "./city";
 import {
   CATHEDRAL_SQUARE,
   CITY,
@@ -270,7 +270,7 @@ function LearnedCheckbox({
     </label>
   );
 }
-function MuseumLogo() {
+function CityLogo() {
   return (
     <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
       <path
@@ -358,7 +358,7 @@ function FloorPlan({ pose, compact = false, states, targets = [], golden }: { po
 }
 function MiniMap({ pose, onOpen, states, targets, golden }: { pose: Pose; onOpen: () => void; states: ReturnType<typeof roomStates>; targets: string[]; golden?: string }) {
   const { t } = useLocale();
-  return <button className="minimap" onClick={onOpen} aria-label={t("Open museum floor map")}>
+  return <button className="minimap" onClick={onOpen} aria-label={t("Open city map")}>
     <span className="map-label">{t("YOUR LITTLE WORLD")}<Expand size={12} /></span>
     <FloorPlan pose={pose} compact states={states} targets={targets} golden={golden} />
     <span className="map-current"><span />{pose.room === SQUARE_INDEX || pose.room === STREETS_INDEX ? t(destinationFor(pose.room).name) : isRootRoom(pose.room) ? `${t("Root room")} · ${rooms[pose.room].house!.display}` : t(districtFor(pose.room).landmark)}</span>
@@ -455,7 +455,7 @@ export default function App() {
   const localeRef = useRef(locale);
   localeRef.current = locale;
   const hostRef = useRef<HTMLDivElement>(null);
-  const museum = useRef<Museum | null>(null);
+  const city = useRef<City | null>(null);
   const ambienceRef = useRef<AudioContext | null>(null);
   const soundscapeRef = useRef<Soundscape | null>(null);
   const [ready, setReady] = useState(false);
@@ -528,7 +528,7 @@ export default function App() {
     const entry = favours[npc.id];
     if (!entry || !favourFound(entry.active)) return;
     setFavours({ ...favours, [npc.id]: { ...entry, level: entry.level + 1, active: null } });
-    museum.current?.cheerResident(npc.id);
+    city.current?.cheerResident(npc.id);
   };
   const walkTargets = walk.ids.filter((id) => !walk.found.includes(id));
   const visitedSet = useMemo(() => new Set(visited), [visited]);
@@ -661,7 +661,7 @@ export default function App() {
   const lastChallenge = useRef(performance.now() - EVERY + FIRST_AFTER);
   const lastMove = useRef(0);
   const endChallenge = useCallback(() => {
-    museum.current?.clearChallenge(); setChallenge(null); lastChallenge.current = performance.now();
+    city.current?.clearChallenge(); setChallenge(null); lastChallenge.current = performance.now();
   }, []);
   const answerChallenge = (id: string) => {
     const current = challengeRef.current;
@@ -671,13 +671,13 @@ export default function App() {
       playSfx("wrong"); recordMiss(current.answer.id);
       const next = { ...current, wrong: [...new Set([...current.wrong, id])] };
       challengeRef.current = next; setChallenge(next);
-      museum.current?.markChallenge(next.wrong, null);
+      city.current?.markChallenge(next.wrong, null);
       return;
     }
     if (!current.wrong.length) recordRight(current.answer.id);
     const next = { ...current, solved: true };
     challengeRef.current = next; setChallenge(next);
-    museum.current?.markChallenge(current.wrong, id);
+    city.current?.markChallenge(current.wrong, id);
     const stats = { ...challengeStats, won: challengeStats.won + 1 };
     setChallengeStats(stats); saveChallengeStats(stats);
     playSfx("correct"); celebrate("confetti");
@@ -796,7 +796,7 @@ export default function App() {
     if (room >= rooms.length || isRootRoom(room) || districtFor(room).indoor) return false;
     const picked = pickChallenge(roomExhibits(room), checkedRef.current, dueReviewIds());
     if (!picked) return false;
-    const shown = museum.current?.showChallenge(picked.options.map((e) => ({ id: e.id, word: e.word })));
+    const shown = city.current?.showChallenge(picked.options.map((e) => ({ id: e.id, word: e.word })));
     if (shown) { challengeRef.current = picked; setChallenge(picked); playSfx("tap"); }
     else lastChallenge.current = now - EVERY + 15_000; // No open ground here; look again in a moment.
     return Boolean(shown);
@@ -815,7 +815,7 @@ export default function App() {
     ]).then(() => {
       if (!live || !hostRef.current) return;
       try {
-        museum.current = new Museum(hostRef.current, {
+        city.current = new City(hostRef.current, {
           exhibits,
           rooms,
           checked: checkedRef.current,
@@ -835,59 +835,59 @@ export default function App() {
           onError: setError,
         });
         // Apply the current light before the first animation frame.
-        museum.current.setEvening(eveningRef.current);
+        city.current.setEvening(eveningRef.current);
       } catch (failure) {
         console.error(failure);
         setError(
-          "This browser could not start the 3D gallery. You can still explore every word in the Collection. Try a browser with WebGL enabled for the walkable museum.",
+          "This browser could not load the 3D city. You can still explore every word in the Collection. To walk through Vocab City, use a browser with WebGL enabled.",
         );
         setReady(true);
       }
     });
     return () => {
       live = false;
-      museum.current?.dispose();
-      museum.current = null;
+      city.current?.dispose();
+      city.current = null;
     };
   }, [sceneSelect, toggleChecked]);
   useEffect(() => {
-    museum.current?.setBlocked(
+    city.current?.setBlocked(
       Boolean(resident || selected || modal || videoExhibit || artworkExhibit || labelQuiz || favourView || (gamesRoom !== null && !gamesPlaying)),
       Boolean(resident),
     );
   }, [resident, selected, modal, videoExhibit, artworkExhibit, labelQuiz, favourView, ready, gamesRoom, gamesPlaying]);
   const encountersEnabled = ready && !error && !intro && !resident && !selected && !modal && !videoExhibit && !artworkExhibit && !labelQuiz && gamesRoom === null;
   const nearby = encountersEnabled ? nearbyResident(pose) : null;
-  useEffect(() => { museum.current?.setResidentsEnabled(encountersEnabled); }, [encountersEnabled]);
+  useEffect(() => { city.current?.setResidentsEnabled(encountersEnabled); }, [encountersEnabled]);
   useEffect(() => { if (resident) playback.stop(); }, [resident, playback.stop]);
   const closeResident = () => { setResident(null); hostRef.current?.querySelector("canvas")?.focus(); };
   useEffect(() => {
     if (selected || modal || videoExhibit || artworkExhibit) setGamesRoom(null);
   }, [selected, modal, videoExhibit, artworkExhibit]);
   useEffect(() => {
-    museum.current?.setChecked(checked);
+    city.current?.setChecked(checked);
   }, [checked, ready]);
   const friendshipKey = RESIDENTS.map((npc) => favours[npc.id]?.level ?? 0).join();
   useEffect(() => {
-    museum.current?.setFriendship(Object.fromEntries(RESIDENTS.map((npc) => [npc.id, favours[npc.id]?.level ?? 0])));
+    city.current?.setFriendship(Object.fromEntries(RESIDENTS.map((npc) => [npc.id, favours[npc.id]?.level ?? 0])));
   }, [friendshipKey, ready]);
   // After dusk, the six most recently learned words become constellations.
   const skyKey = evening ? checked.slice(-6).join() : "";
   useEffect(() => {
-    museum.current?.setSkyWords(skyKey ? skyKey.split(",").map((id) => ({ id, word: EXHIBIT_BY_ID.get(id)!.word })) : []);
+    city.current?.setSkyWords(skyKey ? skyKey.split(",").map((id) => ({ id, word: EXHIBIT_BY_ID.get(id)!.word })) : []);
   }, [skyKey, ready]);
   useEffect(() => {
-    museum.current?.setGolden(golden.found ? null : golden.id);
+    city.current?.setGolden(golden.found ? null : golden.id);
   }, [golden.id, golden.found, ready]);
   useEffect(() => {
-    museum.current?.setLostLabels(lostNow);
+    city.current?.setLostLabels(lostNow);
   }, [lostNow.join(), ready]);
   useEffect(() => {
-    museum.current?.setWalkTargets(walkTargets);
+    city.current?.setWalkTargets(walkTargets);
   }, [walkTargets.join(), ready]);
   const placeStateList = states.map((place) => place.state).join();
   useEffect(() => {
-    museum.current?.setPlaceStates(states.map((place) => place.state));
+    city.current?.setPlaceStates(states.map((place) => place.state));
     // Only resend when a place changes state, not on every discovery.
   }, [placeStateList, ready]);
   useEffect(() => {
@@ -907,13 +907,13 @@ export default function App() {
   }, [selected, details?.id]);
   const current = details?.id === selected?.id ? details : null;
   useEffect(() => {
-    museum.current?.setLocale(locale);
+    city.current?.setLocale(locale);
   }, [locale, ready]);
   useEffect(() => {
-    museum.current?.setEvening(evening);
+    city.current?.setEvening(evening);
   }, [evening]);
   const learningAudio = Boolean(playback.active || gameAudio || echo?.listening);
-  const voices = useGreetings(museum, encountersEnabled && !learningAudio && !favourView && !tour && !challenge && !echo && !roomTransition);
+  const voices = useGreetings(city, encountersEnabled && !learningAudio && !favourView && !tour && !challenge && !echo && !roomTransition);
   const speaking = learningAudio || !!voices.caption;
   const music = useHolidayMusic(videoExhibit ? 0 : speaking ? .12 : 1,
     () => showToast(t("Holiday music is unavailable in this browser.")));
@@ -938,14 +938,14 @@ export default function App() {
     setSelected(null);
     setHovered(null);
     setRoomTransition(true);
-    museum.current?.goToRoom(room);
+    city.current?.goToRoom(room);
     clearTimeout(roomTimer.current);
     roomTimer.current = setTimeout(() => setRoomTransition(false), 350);
   };
   const visit = (exhibit: Exhibit, preferredArea?: number) => {
     // Start speech while the click still has browser audio permission, before building a distant room.
     openExhibit(exhibit, preferredArea ?? exhibit.room);
-    const area = museum.current?.goToExhibit(exhibit, preferredArea);
+    const area = city.current?.goToExhibit(exhibit, preferredArea);
     if (area !== undefined) setSelectedArea(area);
   };
   const filteredRoom = /^room-/.test(filter) ? Number(filter.slice(5)) : undefined;
@@ -1039,14 +1039,14 @@ export default function App() {
             setModal(null);
             setIntro(true);
             setGamesRoom(null);
-            museum.current?.goToGate();
+            city.current?.goToGate();
           }}
           aria-label={t("Vocab City harbour")}
         >
-          <MuseumLogo />
+          <CityLogo />
           <span>
-            vocab<span className="brand-italic">hall</span>
-            <small>{t("A CITY OF WORDS")}</small>
+            {locale === "zh_TW" ? t("Vocab City") : <>Vocab <span className="brand-italic">City</span></>}
+            <small>{locale === "zh_TW" ? "VOCAB CITY" : "A CITY OF WORDS"}</small>
           </span>
         </button>
         <nav className="main-nav" aria-label={t("Main navigation")}>
@@ -1057,7 +1057,7 @@ export default function App() {
               setSelected(null);
             }}
           >
-            {t("The museum")}
+            {t("The city")}
           </button>
           <button
             className={modal === "collection" ? "active" : ""}
@@ -1078,7 +1078,7 @@ export default function App() {
           </button>
         </nav>
         <div className="header-actions">
-          <button className="games-launch" onClick={launchGames} disabled={!ready || !!error} aria-label={t("Museum games")}><Gamepad2 size={20} /><span>{t("Games")}</span></button>
+          <button className="games-launch" onClick={launchGames} disabled={!ready || !!error} aria-label={t("City games")}><Gamepad2 size={20} /><span>{t("Games")}</span></button>
           <button
             className="language-button"
             aria-label={
@@ -1127,7 +1127,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="museum-stage" aria-label={t("City")}>
+      <main className="city-stage" aria-label={t("City")}>
         <div
           ref={hostRef}
           className={`scene ${roomTransition ? "room-transition" : ""}`}
@@ -1135,8 +1135,8 @@ export default function App() {
         <div className="vignette" />
         {!ready && (
           <div className="loading">
-            <MuseumLogo />
-            <p>{t("Preparing your museum…")}</p>
+            <CityLogo />
+            <p>{t("Preparing Vocab City…")}</p>
             <span>{t("A little wonder awaits.")}</span>
           </div>
         )}
@@ -1184,7 +1184,7 @@ export default function App() {
           <section className="welcome-card">
             <div className="mascot-greeting">
               <img src={assetUrl("portraits/mascot.webp")} alt={t("Handy 990 mascot waving hello")} />
-              <span className="welcome-tag">{t("YOUR LITTLE MUSEUM GUIDE")}</span>
+              <span className="welcome-tag">{t("YOUR LITTLE CITY GUIDE")}</span>
             </div>
             <h1>{t("Hello! Welcome to Vocab City.")}</h1>
             <p>{fill(t("Step through the sea gate. Discover {n} words on the quay, in the squares, under the arcades, in the cathedral, the park and the market, and in {houses} townhouses of the Old Town."))}</p>
@@ -1285,9 +1285,9 @@ export default function App() {
             <span>{t("Drag to look")}</span>
           </div>
           <span className="control-divider" />
-          <button onClick={() => setModal("map")} aria-label={t("Floor map")}>
+          <button onClick={() => setModal("map")} aria-label={t("City map")}>
             <Map size={18} />
-            <span>{t("Floor map")}</span>
+            <span>{t("City map")}</span>
           </button>
           <span className="control-divider" />
           <button
@@ -1336,13 +1336,13 @@ export default function App() {
         </div>
         <DirectionPad
           onMove={(direction, active) =>
-            museum.current?.setMovement(direction, active)
+            city.current?.setMovement(direction, active)
           }
         />
         <span className="source-credit">
           {t("WORDS FROM HANDY 990 · ART BY VOCAB CITY")}
         </span>
-        {gamesRoom !== null && <MuseumGames museum={museum} roomIndex={gamesRoom} room={rooms[gamesRoom]} pool={roomExhibits(gamesRoom)} rooms={rooms} exhibits={exhibits} checked={checked}
+        {gamesRoom !== null && <CityGames city={city} roomIndex={gamesRoom} room={rooms[gamesRoom]} pool={roomExhibits(gamesRoom)} rooms={rooms} exhibits={exhibits} checked={checked}
           adventures={{ walk: [walk.found.length, walk.ids.length], labels: visited.length >= LOST_LABELS_AFTER ? [labels.restored.length, labels.ids.length] : null,
             favours: RESIDENTS.filter((npc) => favours[npc.id]?.active).length, golden: golden.found, onOpen: (target) => setModal(target) }}
           onClose={() => { setGamesRoom(null); hostRef.current?.querySelector("canvas")?.focus(); }} onPlayingChange={setGamesPlaying} onAudioChange={setGameAudio} />}
@@ -1779,7 +1779,7 @@ export default function App() {
                 onClick={async () => {
                   setPostcardBusy(true);
                   try {
-                    const place = selectedArea < rooms.length ? (rooms[selectedArea].house ? rooms[selectedArea].house!.display : translate(districtFor(selectedArea).landmark, "")) : "Vocab City";
+                    const place = selectedArea < rooms.length ? (rooms[selectedArea].house ? rooms[selectedArea].house!.display : t(districtFor(selectedArea).landmark)) : t("Vocab City");
                     const result = await sendPostcard(selected, place, (locale && selected.translations[locale]) || "", locale);
                     if (result !== "cancelled") { playSfx("stamp"); announce(t("A postcard from Vocab City!"), t(result === "shared" ? "Sent on its way." : "Saved as an image."), true); }
                   } catch {
@@ -1841,7 +1841,7 @@ export default function App() {
               </button>
             </div>
             <p className="collection-description">
-              {t("Little discoveries from your time in the museum.")}
+              {t("Little discoveries from your walks through Vocab City.")}
             </p>
             <div className="collection-toolbar">
               <div className="collection-filters">
@@ -1995,7 +1995,7 @@ export default function App() {
               </div>
             )}
             <footer className="collection-footer">
-              {fill(t("{n} words from Handy 990, with original AI-created museum artwork."))}
+              {fill(t("{n} words from Handy 990, with original AI artwork created for Vocab City."))}
               <span>
                 {visited.length}
                 {t("discovered \u00B7")}
@@ -2018,7 +2018,7 @@ export default function App() {
             <FavourCard resident={favourView} friendship={favours[favourView.id]} exhibits={exhibits} onAsk={() => undefined} onHandOver={() => undefined} readOnly />
             <button className="primary-button" disabled={!ready || Boolean(error)} onClick={() => {
               const npc = favourView; setFavourView(null); setModal(null);
-              museum.current?.visitResident(npc.id); hostRef.current?.querySelector("canvas")?.focus();
+              city.current?.visitResident(npc.id); hostRef.current?.querySelector("canvas")?.focus();
             }}>{`${t(favourFound(favours[favourView.id]?.active) ? "Bring them back to" : "Walk back to")} ${favourView.name}`}<ArrowRight size={17} /></button>
           </section>
         </Dialog>
@@ -2187,7 +2187,7 @@ export default function App() {
             {(() => {
               const g = EXHIBIT_BY_ID.get(golden.id)!;
               const place = isRootRoom(g.room) ? `${t(rooms[g.room].house!.kind === "root" ? "Root house" : "Townhouse")} ${rooms[g.room].house!.display}` : t(districtFor(g.room).landmark);
-              const area = isRootRoom(g.room) ? t("somewhere in the Old Town") : t(districtFor(g.room).indoor ? "inside one of the city's halls" : "somewhere out in the open air");
+              const area = isRootRoom(g.room) ? t("somewhere in the Old Town") : t(districtFor(g.room).indoor ? "inside a building in the city" : "somewhere out in the open air");
               return <section className="golden-card" data-found={golden.found} aria-label={t("Today's golden painting")}>
                 <span className="eyebrow">{t("TODAY'S GOLDEN PAINTING")}</span>
                 {golden.found ? <p><strong>{g.word}</strong> · {t("Found! A new golden painting hides somewhere tomorrow.")}</p> : <>
@@ -2218,7 +2218,7 @@ export default function App() {
       {modal === "map" && (
         <Dialog
           className="map-dialog"
-          label={t("Museum floor map")}
+          label={t("City map")}
           onClose={() => setModal(null)}
         >
           <section>
@@ -2230,7 +2230,7 @@ export default function App() {
               <button
                 className="icon-button"
                 onClick={() => setModal(null)}
-                aria-label={t("Close floor map")}
+                aria-label={t("Close city map")}
               >
                 <X size={21} />
               </button>
@@ -2247,7 +2247,7 @@ export default function App() {
               <h3>{t("City neighbours")}</h3><p>{t("Find a neighbour for three vocabulary questions. Walk up and say hello.")}</p>
               <div>{RESIDENTS.map(npc => <button key={npc.id} disabled={!ready || Boolean(error)} onClick={() => {
                 setIntro(false); setModal(null); setTour(false); setHovered(null);
-                museum.current?.visitResident(npc.id);
+                city.current?.visitResident(npc.id);
                 hostRef.current?.querySelector("canvas")?.focus();
               }}><strong>{npc.name} · {t(npc.role)}</strong><small>{t(npc.location)}</small></button>)}</div>
             </section>
@@ -2327,7 +2327,7 @@ export default function App() {
       {modal === "help" && (
         <Dialog
           className="help-dialog"
-          label={t("How to explore the museum")}
+          label={t("How to explore the city")}
           onClose={() => setModal(null)}
         >
           <section>
@@ -2371,7 +2371,7 @@ export default function App() {
                   <strong>{t("Take a look around")}</strong>
                   <p>
                     {t(
-                      "Click and drag to look in any direction. On a touch screen, swipe across the gallery.",
+                      "Click and drag to look in any direction. On a touch screen, swipe to look around.",
                     )}
                   </p>
                 </span>

@@ -1,7 +1,7 @@
 {
-  "name": "vocabhall",
+  "name": "vocabcity",
   "version": "1.0.0",
-  "description": "A walkable 3D vocabulary museum using Handy 990 flashcards",
+  "description": "Vocab City, a walkable 3D vocabulary city using Handy 990 flashcards",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

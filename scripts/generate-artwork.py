@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate missing museum artwork with the Codex CLI's image_gen tool.
+"""Generate missing Vocab City artwork with the Codex CLI's image_gen tool.
 
 Each pending artwork in art-direction/prompts.json (no usable entry in
 art-direction/generated-sources.json) runs as one hard-timed `codex exec`.

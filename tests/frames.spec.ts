@@ -24,12 +24,12 @@ test("frame trim opens the matching study card and remains after a learned check
   await page.goto("/");
   await page.getByRole("button", { name: "Start exploring", exact: true }).click();
   await page.evaluate(() => {
-    const museum = (window as any).__museum;
-    museum.goToExhibit(museum.options.exhibits[0]);
+    const city = (window as any).__city;
+    city.goToExhibit(city.options.exhibits[0]);
   });
-  await page.waitForFunction(() => !(window as any).__museum.transition);
+  await page.waitForFunction(() => !(window as any).__city.transition);
   const { x, y, style, materialCount } = await page.evaluate(() => {
-    const m = (window as any).__museum;
+    const m = (window as any).__city;
     const materials = new Set(), rails: any[] = [];
     m.scene.traverse((o: any) => {
       if (o.userData.frameStyle && o.material.map) {
@@ -62,10 +62,10 @@ test("landmark viewing positions leave the frame corners, crest and checkbox cle
   test.setTimeout(90000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.waitForFunction(() => (window as any).__museum?.frameMounts);
+  await page.waitForFunction(() => (window as any).__city?.frameMounts);
   const distances = Array.from({ length: ROOT_START }, (_, i) => freestanding(i) ? 4.3 : 4.9);
   const { blocked, count } = await page.evaluate(distances => {
-    const m = (window as any).__museum;
+    const m = (window as any).__city;
     const blocked: string[] = [];
     let count = 0;
     const ray = new m.raycaster.constructor();

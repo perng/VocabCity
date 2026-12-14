@@ -11,6 +11,30 @@ async function enter(page: Page) {
   ).toBeVisible();
 }
 
+test("Vocab City branding follows the interface language on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  const header = page.locator(".site-header");
+  const brand = header.locator(".brand");
+  const canvas = page.locator(".scene canvas");
+  const fits = () => header.evaluate((el) => el.scrollWidth <= el.clientWidth);
+
+  await expect(page).toHaveTitle("Vocab City — 單字之城");
+  await expect(brand).toHaveAccessibleName("回到單字之城港口");
+  await expect(brand).toContainText("單字之城");
+  await expect(page.locator(".welcome-card h1")).toHaveText("嗨，歡迎來到單字之城！");
+  await expect(canvas).toHaveAccessibleName(/^單字之城/);
+  expect(await fits()).toBe(true);
+
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await expect(page).toHaveTitle("Vocab City — A city of words");
+  await expect(brand).toHaveAccessibleName("Vocab City harbour");
+  await expect(brand).toContainText("Vocab City");
+  await expect(page.locator(".welcome-card h1")).toHaveText("Hello! Welcome to Vocab City.");
+  await expect(canvas).toHaveAccessibleName(/^Vocab City/);
+  expect(await fits()).toBe(true);
+});
+
 test("all source paintings and recordings load, and the canvas renders without errors", async ({
   page,
   request,
@@ -140,11 +164,11 @@ test("Traditional Chinese is the default; original sentence audio and sequential
 }) => {
   await page.addInitScript(() => {
     const NativeAudio = window.Audio;
-    (window as any).__museumRecordings = [];
+    (window as any).__cityRecordings = [];
     window.Audio = class extends NativeAudio {
       constructor(url?: string) {
         super(url);
-        (window as any).__museumRecordings.push(this);
+        (window as any).__cityRecordings.push(this);
       }
     };
   });
@@ -173,7 +197,7 @@ test("Traditional Chinese is the default; original sentence audio and sequential
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const clips = (window as any).__museumRecordings as HTMLAudioElement[];
+        const clips = (window as any).__cityRecordings as HTMLAudioElement[];
         return clips
           .filter((a) => !a.paused && !a.ended)
           .map((a) => ({ file: a.src.split("/").pop(), rate: a.playbackRate }));
@@ -193,17 +217,17 @@ test("Traditional Chinese is the default; original sentence audio and sequential
   ).toBeVisible();
   expect(
     await page.evaluate(() =>
-      ((window as any).__museumRecordings as HTMLAudioElement[])
+      ((window as any).__cityRecordings as HTMLAudioElement[])
         .filter((a) => !a.src.endsWith("/audio/flourish.m4a"))
         .every((a) => a.paused || a.ended),
     ),
   ).toBe(true);
   await page.getByRole("button", { name: "聽例句", exact: true }).click();
   await expect(page.locator(".audio-status")).toContainText("正在播放例句");
-  await page.getByRole("button", { name: "回到展館", exact: true }).click();
+  await page.getByRole("button", { name: "回到城市", exact: true }).click();
   expect(
     await page.evaluate(() =>
-      ((window as any).__museumRecordings as HTMLAudioElement[]).every(
+      ((window as any).__cityRecordings as HTMLAudioElement[]).every(
         (a) => a.paused || a.ended,
       ),
     ),
@@ -225,7 +249,7 @@ test("Traditional Chinese is the default; original sentence audio and sequential
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );
-  await page.getByRole("button", { name: "回到展館", exact: true }).click();
+  await page.getByRole("button", { name: "回到城市", exact: true }).click();
   await page
     .getByRole("button", { name: "Switch to English", exact: true })
     .click();

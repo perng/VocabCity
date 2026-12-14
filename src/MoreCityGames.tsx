@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, Check, Eye, Lightbulb, MapPin, RotateCcw, Stamp, Volume2, X } from "lucide-react";
-import type { Museum } from "./museum";
+import type { City } from "./city";
 import { assetUrl, type Exhibit, type Room } from "./types";
 import { useLocale } from "./i18n";
 import { useExhibitAudio } from "./useExhibitAudio";
@@ -11,8 +11,8 @@ import { addStamp, assembleWord, GAME_TITLES, makeFamilyRounds, makeRounds, mark
   type ExtraGameMode, type FamilyRound, type GameRound, type MarketMission, type Stamp as PassportStamp, type WordTile } from "./games";
 
 type Round = GameRound & { family?: FamilyRound; mission?: MarketMission };
-export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, onClose, onBack, onStamp, onPlayingChange, onAudioChange }: {
-  mode: ExtraGameMode; museum: RefObject<Museum | null>; roomIndex: number; room: Room; pool: Exhibit[]; checked: string[];
+export function MoreCityGames({ mode, city, roomIndex, room, pool, checked, onClose, onBack, onStamp, onPlayingChange, onAudioChange }: {
+  mode: ExtraGameMode; city: RefObject<City | null>; roomIndex: number; room: Room; pool: Exhibit[]; checked: string[];
   onClose: () => void; onBack: () => void; onStamp: (stamps: PassportStamp[]) => void;
   onPlayingChange: (playing: boolean) => void; onAudioChange: (active: boolean) => void;
 }) {
@@ -41,7 +41,7 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
   const lock = useRef(false);
   const missed = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const playback = useExhibitAudio("more-museum-games", useCallback((message: string) => setAudioError(message), []));
+  const playback = useExhibitAudio("more-city-games", useCallback((message: string) => setAudioError(message), []));
   const round = rounds[queue[cursor]], target = round?.target, mission = round?.mission;
   const clue = (e: Exhibit) => e.definitionTranslations[locale] || e.translations[locale] || e.definition;
   const wordAudio = (e: Exhibit) => ({ key: "game-word", text: e.word, url: e.audio });
@@ -50,10 +50,10 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
   const memoryKind = queue[cursor] % 3;
   const meaningQuestion = memoryKind === 1 && new Set(round?.choices.map(clue)).size === round?.choices.length;
 
-  useEffect(() => { museum.current?.resetGamePosition(roomIndex); }, [museum, roomIndex]);
+  useEffect(() => { city.current?.resetGamePosition(roomIndex); }, [city, roomIndex]);
   useEffect(() => { onPlayingChange(!done); }, [done, onPlayingChange]);
   useEffect(() => { onAudioChange(!!playback.active); }, [playback.active, onAudioChange]);
-  useEffect(() => () => { museum.current?.setGame(null); onAudioChange(false); }, [museum, onAudioChange]);
+  useEffect(() => () => { city.current?.setGame(null); onAudioChange(false); }, [city, onAudioChange]);
   useEffect(() => {
     if (!done) return;
     dialog.current?.showModal();
@@ -80,11 +80,11 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
     if (!mission || result) return;
     setAudioError(""); setFeedback(""); setTalking(true);
     void playback.start([{ key: "game-request", text: mission.request }]);
-    museum.current?.visitGameNeighbour(mission.word);
+    city.current?.visitGameNeighbour(mission.word);
   };
   const study = (index: number) => {
     setStudying(index); listen(rounds[index].target);
-    museum.current?.goToExhibit(rounds[index].target, roomIndex);
+    city.current?.goToExhibit(rounds[index].target, roomIndex);
   };
   const sceneAnswer = (id: string) => {
     if (mode === "market") {
@@ -97,20 +97,20 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
   };
   const sceneAnswerRef = useRef(sceneAnswer); sceneAnswerRef.current = sceneAnswer;
   useEffect(() => {
-    if (done) { museum.current?.setGame(null); return; }
-    museum.current?.setGame({ mode, room: roomIndex, exhibits: pool, restored: [],
+    if (done) { city.current?.setGame(null); return; }
+    city.current?.setGame({ mode, room: roomIndex, exhibits: pool, restored: [],
       conceal: mode === "family" || (mode === "memory" && phase === "recall"),
       enabled: !result && (mode === "market" || built || phase === "study"),
       actors: mode === "market" ? rounds.map(r => ({ id: r.mission!.word, name: r.mission!.name, color: r.mission!.color,
         active: r.target.id === target?.id, complete: solved.includes(r.target.id) })) : undefined,
       onAnswer: id => sceneAnswerRef.current(id),
     });
-    return () => museum.current?.setGame(null);
+    return () => city.current?.setGame(null);
     // The pool and round order stay fixed for this visit; callbacks use the live ref.
-  }, [museum, mode, roomIndex, built, phase, cursor, result, done, locale]);
+  }, [city, mode, roomIndex, built, phase, cursor, result, done, locale]);
 
-  const leave = () => { playback.stop(); museum.current?.setGame(null); onClose(); };
-  const back = () => { playback.stop(); museum.current?.setGame(null); onBack(); };
+  const leave = () => { playback.stop(); city.current?.setGame(null); onClose(); };
+  const back = () => { playback.stop(); city.current?.setGame(null); onBack(); };
   useEffect(() => {
     if (done) return;
     const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); leave(); } };
@@ -141,10 +141,10 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
   };
   const startRecall = () => {
     playback.stop(); setPhase("recall"); setHint(false); setAudioError("");
-    museum.current?.resetGamePosition(roomIndex);
+    city.current?.resetGamePosition(roomIndex);
   };
 
-  if (done) return <dialog ref={dialog} className="games-dialog" aria-label={t("Museum games")} onCancel={e => { e.preventDefault(); leave(); }}>
+  if (done) return <dialog ref={dialog} className="games-dialog" aria-label={t("City games")} onCancel={e => { e.preventDefault(); leave(); }}>
     <button className="icon-button games-close" onClick={leave} aria-label={t("Close games")}><X size={20} /></button>
     <div className="games-complete">
       <div className="passport-seal"><Stamp size={36} /><span>{t("WORD EXPLORER")}</span></div>
@@ -228,7 +228,7 @@ export function MoreMuseumGames({ mode, museum, roomIndex, room, pool, checked, 
           : mode === "family" ? `${t("Starts with")} ${round.family?.pieces[0].joined} · ${round.family?.pieces.length} ${t("word parts")}`
           : meaningQuestion ? `${t("Starts with")} ${target.word[0].toUpperCase()}` : clue(target)}</p>}
         <div className="game-tools"><button onClick={() => setHint(v => !v)} aria-expanded={hint}><Lightbulb size={15} />{t(mode === "market" && locale === "zh_TW" ? "Translation hint" : "Hint")}</button>
-          <button onClick={() => museum.current?.resetGamePosition(roomIndex)}><RotateCcw size={14} />{t("Starting point")}</button></div>
+          <button onClick={() => city.current?.resetGamePosition(roomIndex)}><RotateCcw size={14} />{t("Starting point")}</button></div>
       </>}
       {audioError && <p className="game-audio-error" role="alert">{t(audioError)}</p>}
     </div>

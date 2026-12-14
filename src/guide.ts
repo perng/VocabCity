@@ -15,7 +15,7 @@ const en: Guide = {
   chapters: [
     {
       id: "welcome",
-      title: "Welcome to the city of words",
+      title: "Welcome to Vocab City",
       blocks: [
         "This is a walled seaside town where every word hangs as a painting: 2,538 of them, from the harbour quay to the last lane of the Old Town. Each painting was made for its word, and beside it you'll find a meaning and an example sentence.",
         "There is no right route and no timer. Walk, look, open whatever catches your eye. Everything you discover is kept in this browser, so you can pick up where you left off next time.",
