@@ -9,7 +9,7 @@ const ICONS = { quest: Compass, restore: Tag, step: Footprints, family: Sprout, 
 
 export function PassportStamps({ stamps, rooms }: { stamps: Stamp[]; rooms: Room[] }) {
   const { t, locale } = useLocale();
-  if (!stamps.length) return <p className="passport-empty">{t("No stamps yet. Finish any museum game to earn your first one.")}</p>;
+  if (!stamps.length) return <p className="passport-empty">{t("No stamps yet. Finish any city game to earn your first one.")}</p>;
   return <ol className="passport-stamps">
     {[...stamps].sort((a, b) => b.earnedAt.localeCompare(a.earnedAt)).map((stamp, i) => {
       const Icon = ICONS[stamp.mode], room = rooms.find((r) => r.id === stamp.room);

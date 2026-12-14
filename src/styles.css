@@ -98,6 +98,7 @@ button:disabled:hover {
 .brand > span {
   font: 500 30px/0.9 var(--serif);
   letter-spacing: -1px;
+  white-space: nowrap;
 }
 .brand-italic {
   font-style: italic;
@@ -198,7 +199,7 @@ button:disabled:hover {
   font-size: 10px;
   font-weight: 500;
 }
-.museum-stage {
+.city-stage {
   position: relative;
   height: calc(100dvh - 88px);
   min-height: 392px;
@@ -333,10 +334,10 @@ button:disabled:hover {
   height: 29px;
   margin-left: 3px;
 }
-.museum-stage:has(.welcome-card) .gallery-heading { display: none; }
+.city-stage:has(.welcome-card) .gallery-heading { display: none; }
 @media (max-width: 450px) {
   /* The map and journal fit beside the greeting only on wider screens. */
-  .museum-stage:has(.welcome-card) :is(.hud-right, .minimap) { display: none; }
+  .city-stage:has(.welcome-card) :is(.hud-right, .minimap) { display: none; }
 }
 .welcome-card {
   position: absolute;
@@ -364,6 +365,7 @@ button:disabled:hover {
 }
 .welcome-card h1 {
   font: 400 45px/0.99 var(--serif);
+  text-wrap: balance;
   letter-spacing: -1.3px;
   margin: 21px 0 17px;
   color: #3e503b;
@@ -1535,7 +1537,7 @@ dialog[open] {
     padding: 0 23px;
     height: 76px;
   }
-  .museum-stage {
+  .city-stage {
     height: calc(100dvh - 76px);
   }
   .open-label {
@@ -1608,7 +1610,7 @@ dialog[open] {
     height: 70px;
     padding: 0 18px;
   }
-  .museum-stage {
+  .city-stage {
     height: calc(100dvh - 70px);
   }
   .brand > svg {
@@ -1760,7 +1762,7 @@ dialog[open] {
     padding: 0 14px;
     height: 66px;
   }
-  .museum-stage {
+  .city-stage {
     height: calc(100dvh - 66px);
   }
   .brand > svg {
@@ -2119,6 +2121,16 @@ dialog[open] {
   .bottom-controls .walk-help, .bottom-controls .walk-help + .control-divider { display: none; }
 }
 @media (max-width: 380px) {
+  .site-header { padding-inline: 10px; }
+  .brand > span { font-size: 22px; }
+  .saved-nav { margin-left: 0; }
+  .saved-nav > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .bottom-controls > button span { display: none; }
 }
 @media (max-width: 359px) {
@@ -2590,7 +2602,7 @@ html:lang(zh-Hant-TW) .audio-status {
   }
 }
 
-/* Open halls continue into the garden, with a quiet shortcut for either direction. */
+/* Shortcuts between the city and the garden. */
 .explore-links {
   display: flex;
   align-items: center;
@@ -2941,7 +2953,7 @@ html:lang(zh-Hant-TW) .audio-status {
   }
 }
 
-/* A friendly arrival and a complete plan for the expanded museum. */
+/* Welcome card and city map. */
 .mascot-greeting { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
 .mascot-greeting img { width: 78px; height: 96px; object-fit: contain; filter: drop-shadow(0 5px 4px #51654715); }
 .mascot-greeting .welcome-tag { margin: 0; max-width: 150px; line-height: 1.8; }
@@ -2984,7 +2996,7 @@ html:lang(zh-Hant-TW) .welcome-card h1 { font-size: 32px; line-height: 1.45; }
 
 /* Keep the gate greeting usable in a short desktop panel or landscape phone. */
 @media (max-height: 600px) {
-  .museum-stage { min-height: 0; }
+  .city-stage { min-height: 0; }
   .welcome-card {
     top: 14px;
     bottom: auto;

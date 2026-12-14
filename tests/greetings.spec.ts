@@ -115,7 +115,7 @@ test("a walker can greet a stationary visitor, then falls silent in a hidden tab
   await expect(start).toBeVisible();
   // Stand just outside greeting range, facing a westbound walker on the quay.
   await page.evaluate(() => {
-    const city = (window as any).__museum;
+    const city = (window as any).__city;
     const walker = city.scene.children.find((o: any) =>
       o.visible && o.name === "pedestrian" && o.position.z === 57.6 && o.position.x < -12);
     city.camera.position.set(walker.position.x - 5.3, 1.78, walker.position.z + .5);
@@ -146,7 +146,7 @@ test("the dinosaur salutes first, tells a full story, then changes stories on a 
   const start = page.getByRole("button", { name: "開始漫遊", exact: true });
   await expect(start).toBeVisible();
   const move = (near: boolean) => page.evaluate(close => {
-    const city = (window as any).__museum;
+    const city = (window as any).__city;
     city.camera.position.set(close ? 5.8 : 0, 1.78, 44);
     city.yaw = -.89;
     city.pitch = .1;
@@ -155,10 +155,10 @@ test("the dinosaur salutes first, tells a full story, then changes stories on a 
   }, near);
   await move(true);
   await start.click();
-  const saluting = () => page.evaluate(() => (window as any).__museum.saluteAt !== null);
+  const saluting = () => page.evaluate(() => (window as any).__city.saluteAt !== null);
   await expect.poll(saluting).toBe(true);
   const caption = page.locator(".greeting-caption");
-  await page.waitForFunction(() => (window as any).__museum.mascot.getObjectByName("saluting-hand").scale.x < .9);
+  await page.waitForFunction(() => (window as any).__city.mascot.getObjectByName("saluting-hand").scale.x < .9);
   await expect(caption).toHaveCount(0);
   const story = greetings.mascot.lines;
   for (const line of story.slice(0, 3)) {
@@ -173,5 +173,5 @@ test("the dinosaur salutes first, tells a full story, then changes stories on a 
   await expect(caption).toContainText(story[3].en);
   await move(false);
   await expect(caption).toHaveCount(0);
-  expect(await page.evaluate(() => (window as any).__museum.speech)).toBeNull();
+  expect(await page.evaluate(() => (window as any).__city.speech)).toBeNull();
 });

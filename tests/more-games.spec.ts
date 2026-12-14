@@ -21,11 +21,11 @@ async function enter(page: Page, chinese = false) {
     speechSynthesis.speak = speech => { (window as any).__requests.push(speech.text); speech.onend?.(new SpeechSynthesisEvent('end')); };
   }, { chinese });
   await page.goto('/');
-  await page.getByRole('button', { name: chinese ? '博物館遊戲' : 'Museum games', exact: true }).click();
+  await page.getByRole('button', { name: chinese ? '城市遊戲' : 'City games', exact: true }).click();
 }
 async function masks(page: Page) {
   return page.evaluate(() => {
-    const m = (window as any).__museum;
+    const m = (window as any).__city;
     return { banners: m.gameMasks.length, hidden: m.hiddenFloor.length, props: m.gameGroup?.children.length ?? 0, room: m.game?.room };
   });
 }
@@ -89,13 +89,13 @@ test('market neighbours accept a scene click, speak requests, offer specific ret
   await page.getByRole('button', { name: 'Market Missions', exact: true }).click();
   await expect.poll(async () => (await masks(page)).props).toBe(3);
   expect((await masks(page)).room).toBe(12);
-  const startX = await page.evaluate(() => (window as any).__museum.camera.position.x);
+  const startX = await page.evaluate(() => (window as any).__city.camera.position.x);
   await page.keyboard.down('w');
-  try { await expect.poll(() => page.evaluate(() => (window as any).__museum.camera.position.x)).toBeGreaterThan(startX + 1); }
+  try { await expect.poll(() => page.evaluate(() => (window as any).__city.camera.position.x)).toBeGreaterThan(startX + 1); }
   finally { await page.keyboard.up('w'); }
   // Click the first 3D neighbour, without using the conversation shortcut.
   const scene = await page.evaluate(() => {
-    const m = (window as any).__museum, c = m.camera, actor = m.gameGroup.children[0];
+    const m = (window as any).__city, c = m.camera, actor = m.gameGroup.children[0];
     return { x: c.position.x, y: c.position.y, z: c.position.z, pitch: c.rotation.x, yaw: c.rotation.y, ax: actor.position.x, az: actor.position.z };
   });
   const rect = (await page.locator('canvas').boundingBox())!;
@@ -121,7 +121,7 @@ test('market neighbours accept a scene click, speak requests, offer specific ret
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0], PASSPORT_KEY)).toMatchObject({ mode: 'market', room: 'market' });
   await page.getByRole('button', { name: 'Keep wandering', exact: true }).click();
   expect(await masks(page)).toMatchObject({ banners: 0, hidden: 0, props: 0 });
-  expect(await page.evaluate(() => (window as any).__museum.blocked)).toBe(false);
+  expect(await page.evaluate(() => (window as any).__city.blocked)).toBe(false);
 });
 
 test('memory walk studies real artworks, hides labels, recalls three forms and revisits a missed word', async ({ page }) => {
@@ -205,9 +205,9 @@ test('theme houses keep local memory words while the workshop chooses a reviewed
   await enter(page);
   await page.getByRole('button', { name: 'Close games', exact: true }).click();
   const theme = collection.rooms.findIndex(r => (r as any).house?.kind === 'theme');
-  await page.evaluate(index => (window as any).__museum.goToRoom(index), theme);
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.reportedPose.room)).toBe(theme);
-  await page.getByRole('button', { name: 'Museum games', exact: true }).click();
+  await page.evaluate(index => (window as any).__city.goToRoom(index), theme);
+  await expect.poll(() => page.evaluate(() => (window as any).__city.reportedPose.room)).toBe(theme);
+  await page.getByRole('button', { name: 'City games', exact: true }).click();
   await expect(page.locator('.games-location')).toContainText(collection.rooms[theme].name);
   await page.getByRole('button', { name: 'Build a Word Family', exact: true }).click();
   await expect.poll(async () => (await masks(page)).room).toBe(ROOT_START);

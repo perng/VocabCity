@@ -1,3 +1,4 @@
+import { translate } from "./i18n";
 import { assetUrl, partOfSpeech, type Exhibit } from "./types";
 import { FRAME_INSET, frameCanvas, frameFor } from "./frames";
 
@@ -57,7 +58,7 @@ export async function drawPostcard(exhibit: Exhibit, place: string, translation:
   ctx.strokeStyle = "#b8453a"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.strokeRect(sx + 4, sy + 4, 152, 182); ctx.setLineDash([]);
   ctx.drawImage(art, sx + 22, sy + 22, 116, 116);
   ctx.fillStyle = "#b8453a"; ctx.font = '600 20px "DM Sans", sans-serif'; ctx.textAlign = "center";
-  ctx.fillText("VOCAB CITY", sx + 80, sy + 170);
+  ctx.fillText(translate("Vocab City", locale).toUpperCase(), sx + 80, sy + 170);
   ctx.save(); ctx.translate(sx - 30, sy + 150); ctx.rotate(-0.25);
   ctx.strokeStyle = "#56735caa"; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
@@ -68,7 +69,7 @@ export async function drawPostcard(exhibit: Exhibit, place: string, translation:
   // The word and what it means.
   ctx.textAlign = "left";
   ctx.fillStyle = "#56735c"; ctx.font = '600 22px "DM Sans", sans-serif';
-  wrap(ctx, `GREETINGS FROM ${place.toUpperCase()}`, x0, 340, textWidth, 30, 2);
+  wrap(ctx, locale === "zh_TW" ? `來自${place}的問候` : `GREETINGS FROM ${place.toUpperCase()}`, x0, 340, textWidth, 30, 2);
   ctx.fillStyle = "#2f4435";
   let fontSize = 120;
   ctx.font = `italic 500 ${fontSize}px "Cormorant Garamond", serif`;
@@ -97,7 +98,7 @@ export async function sendPostcard(exhibit: Exhibit, place: string, translation:
   const file = new File([blob], `vocab-city-${exhibit.word.replace(/[^a-z0-9-]+/gi, "-")}.png`, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
-    try { await nav.share({ files: [file], title: `Vocab City · ${exhibit.word}` }); return "shared"; }
+    try { await nav.share({ files: [file], title: `${translate("Vocab City", locale)} · ${exhibit.word}` }); return "shared"; }
     catch (error) { if ((error as Error).name === "AbortError") return "cancelled"; }
   }
   const url = URL.createObjectURL(file);

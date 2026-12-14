@@ -12,7 +12,7 @@ async function enter(page: Page, chinese = false) {
   await page.getByRole('button', { name: chinese ? '開始漫遊' : 'Start exploring', exact: true }).click();
 }
 async function visit(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Open museum floor map', exact: true }).click();
+  await page.getByRole('button', { name: 'Open city map', exact: true }).click();
   await page.locator('.resident-directory button').filter({ hasText: name }).click();
   await expect(page.getByRole('button', { name: `Talk to ${name}`, exact: true })).toBeVisible();
 }
@@ -55,13 +55,13 @@ test('walk up to a resident, retry a question, finish and keep progress across v
   await enter(page);
   await page.getByRole('button', { name: 'Talk to Luca', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Vocab chat: Luca' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.blocked)).toBe(true);
-  const before = await page.evaluate(() => (window as any).__museum.camera.position.toArray());
+  await expect.poll(() => page.evaluate(() => (window as any).__city.blocked)).toBe(true);
+  const before = await page.evaluate(() => (window as any).__city.camera.position.toArray());
   await page.keyboard.down('w');
   await page.getByRole('button', { name: 'Show hint', exact: true }).click();
   await expect(page.locator('.resident-hint')).toBeVisible();
   await page.keyboard.up('w');
-  expect(await page.evaluate(() => (window as any).__museum.camera.position.toArray())).toEqual(before);
+  expect(await page.evaluate(() => (window as any).__city.camera.position.toArray())).toEqual(before);
   const words: string[] = [];
   for (let i = 0; i < 3; i++) {
     words.push((await answer(page, i === 0)).id);
@@ -72,7 +72,7 @@ test('walk up to a resident, retry a question, finish and keep progress across v
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocabhall.learned.v1')!))).toEqual([]);
   await page.screenshot({ path: 'test-results/resident-complete-desktop.png' });
   await page.getByRole('button', { name: 'Keep wandering', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.blocked)).toBe(false);
+  await expect.poll(() => page.evaluate(() => (window as any).__city.blocked)).toBe(false);
   await page.reload();
   await page.getByRole('button', { name: 'Start exploring', exact: true }).click();
   await page.getByRole('button', { name: 'Talk to Luca', exact: true }).click();
@@ -89,11 +89,11 @@ test('map finds all six permanent residents and a real scene click opens a conve
   await enter(page);
   for (const npc of RESIDENTS) {
     await visit(page, npc.name);
-    const canStand = await page.evaluate(() => { const m = (window as any).__museum; return m.canMove(m.camera.position.x, m.camera.position.z); });
+    const canStand = await page.evaluate(() => { const m = (window as any).__city; return m.canMove(m.camera.position.x, m.camera.position.z); });
     expect(canStand, npc.name).toBe(true);
     if (npc.id === 'sailor') {
       await page.screenshot({ path: 'test-results/resident-harbour-desktop.png' });
-      const scene = await page.evaluate(() => { const c = (window as any).__museum.camera; return { position: c.position.toArray(), pitch: c.rotation.x, yaw: c.rotation.y }; });
+      const scene = await page.evaluate(() => { const c = (window as any).__city.camera; return { position: c.position.toArray(), pitch: c.rotation.x, yaw: c.rotation.y }; });
       const rect = (await page.locator('canvas').boundingBox())!;
       const camera = new PerspectiveCamera(68, rect.width / rect.height, .08, 330);
       camera.position.fromArray(scene.position); camera.rotation.set(scene.pitch, scene.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
@@ -106,9 +106,9 @@ test('map finds all six permanent residents and a real scene click opens a conve
   await page.keyboard.down('s');
   await expect(page.locator('.resident-invite')).toHaveCount(0);
   await page.keyboard.up('s');
-  await page.getByRole('button', { name: 'Museum games', exact: true }).click();
+  await page.getByRole('button', { name: 'City games', exact: true }).click();
   await expect(page.locator('.resident-invite')).toHaveCount(0);
-  expect(await page.evaluate(() => (window as any).__museum.scene.children.filter((c: any) => c.name.startsWith('resident:')).length)).toBe(6);
+  expect(await page.evaluate(() => (window as any).__city.scene.children.filter((c: any) => c.name.startsWith('resident:')).length)).toBe(6);
 });
 
 test('Traditional Chinese phone conversation is usable and tolerates corrupt saved progress', async ({ page }) => {
@@ -124,5 +124,5 @@ test('Traditional Chinese phone conversation is usable and tolerates corrupt sav
   expect(await page.locator('.resident-dialog').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.getByRole('button', { name: '結束對話', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__museum.blocked)).toBe(false);
+  await expect.poll(() => page.evaluate(() => (window as any).__city.blocked)).toBe(false);
 });

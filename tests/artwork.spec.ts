@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import collection from "../src/collection.json" with { type: "json" };
 
-test("every museum artwork loads at native resolution, landmarks mix many media, and the larger view is responsive", async ({
+test("every city artwork loads at native resolution, landmarks mix many media, and the larger view is responsive", async ({
   page,
 }) => {
   test.setTimeout(600000);

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, Footprints, Headphones, Heart, Lightbulb, MapPin, RotateCcw, Stamp as StampIcon, Sparkles, Star, Tag, Volume2, X, Sprout, Store, Brain } from "lucide-react";
-import type { Museum } from "./museum";
+import type { City } from "./city";
 import type { Exhibit, Room } from "./types";
 import { assetUrl } from "./types";
 import { useLocale } from "./i18n";
 import { useExhibitAudio } from "./useExhibitAudio";
 import { addStamp, familyPieces, GAME_TITLES, makeRounds, PASSPORT_KEY, readPassport, shuffle, type ClassicGameMode, type ExtraGameMode, type GameMode, type GameRound } from "./games";
-import { MoreMuseumGames } from "./MoreMuseumGames";
+import { MoreCityGames } from "./MoreCityGames";
 import { ROOT_START } from "./layout";
 import { playSfx } from "./sfx";
 import { dueReviewIds, recordMiss, recordRight } from "./review";
@@ -25,8 +25,8 @@ const descriptions: Record<GameMode, string> = {
 };
 
 export type Adventures = { walk: [number, number]; labels: [number, number] | null; favours: number; golden: boolean; onOpen: (target: "walk" | "map" | "passport") => void };
-export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, checked, onClose, onPlayingChange, onAudioChange, adventures }: {
-  museum: RefObject<Museum | null>; roomIndex: number; room: Room; pool: Exhibit[]; checked: string[];
+export function CityGames({ city, roomIndex, room, pool, rooms, exhibits, checked, onClose, onPlayingChange, onAudioChange, adventures }: {
+  city: RefObject<City | null>; roomIndex: number; room: Room; pool: Exhibit[]; checked: string[];
   rooms: Room[]; exhibits: Exhibit[]; adventures?: Adventures;
   onClose: () => void; onPlayingChange: (playing: boolean) => void; onAudioChange: (active: boolean) => void;
 }) {
@@ -43,7 +43,7 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
   const locked = useRef(false);
   const missed = useRef(false);
   const modal = useRef<HTMLDialogElement>(null);
-  const playback = useExhibitAudio("museum-games", useCallback((message: string) => setAudioError(message), []));
+  const playback = useExhibitAudio("city-games", useCallback((message: string) => setAudioError(message), []));
   const playing = extraMode ? extraPlaying : !!session && !session.done;
   const round = session?.rounds[session.index];
   const correct = !!round && !!session?.solved.includes(round.target.id);
@@ -56,7 +56,7 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
 
   useEffect(() => { onPlayingChange(playing); }, [playing, onPlayingChange]);
   useEffect(() => { onAudioChange(!!playback.active); }, [playback.active, onAudioChange]);
-  useEffect(() => () => { museum.current?.setGame(null); onPlayingChange(false); onAudioChange(false); }, [museum, onPlayingChange, onAudioChange]);
+  useEffect(() => () => { city.current?.setGame(null); onPlayingChange(false); onAudioChange(false); }, [city, onPlayingChange, onAudioChange]);
   useEffect(() => {
     if (playing || extraMode) return;
     const dialog = modal.current;
@@ -86,15 +86,15 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
   const answerRef = useRef(answer); answerRef.current = answer;
   useEffect(() => {
     if (extraMode) return;
-    if (!session || session.done) { museum.current?.setGame(null); return; }
-    museum.current?.setGame({
+    if (!session || session.done) { city.current?.setGame(null); return; }
+    city.current?.setGame({
       mode: session.mode, room: roomIndex,
       exhibits: session.mode === "step" ? session.rounds[session.index].choices : session.paintings,
       restored: session.mode === "step" ? (correct ? [session.rounds[session.index].target.id] : []) : session.solved, enabled: !correct,
       onAnswer: id => answerRef.current(id),
     });
-    return () => museum.current?.setGame(null);
-  }, [museum, roomIndex, session?.mode, session?.index, session?.solved.length, session?.done, locale, correct, extraMode]);
+    return () => city.current?.setGame(null);
+  }, [city, roomIndex, session?.mode, session?.index, session?.solved.length, session?.done, locale, correct, extraMode]);
 
   const start = (mode: GameMode) => {
     playback.stop(); setAudioError(""); setFeedback(""); setHint(false); setAlternatives(false); locked.current = false;
@@ -107,15 +107,15 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
     const next = { mode, rounds, paintings: mode === "restore" ? shuffle(rounds.map(r => r.target)) : pool, index: 0, solved: [], done: false };
     // Claim audio permission inside the gesture before loading the playroom.
     if (mode !== "quest") void playback.start([wordAudio(rounds[0].target)]);
-    museum.current?.setGame(null);
-    museum.current?.resetGamePosition(roomIndex, mode === "step");
+    city.current?.setGame(null);
+    city.current?.resetGamePosition(roomIndex, mode === "step");
     setSession(next);
   };
   const leave = () => {
-    playback.stop(); museum.current?.setGame(null); onClose();
+    playback.stop(); city.current?.setGame(null); onClose();
   };
   const backToGames = () => {
-    playback.stop(); museum.current?.setGame(null); setSession(null); setAudioError("");
+    playback.stop(); city.current?.setGame(null); setSession(null); setAudioError("");
   };
   const next = () => {
     if (!session || !correct) return;
@@ -132,7 +132,7 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
     locked.current = false; missed.current = false; setFeedback(""); setHint(false); setAlternatives(false); setAudioError("");
     setSession({ ...session, index });
     if (session.mode !== "quest") void playback.start([wordAudio(session.rounds[index].target)]);
-    if (session.mode === "step") museum.current?.resetGamePosition(roomIndex, true);
+    if (session.mode === "step") city.current?.resetGamePosition(roomIndex, true);
   };
   useEffect(() => {
     if (!playing || extraMode) return;
@@ -141,17 +141,17 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
     return () => window.removeEventListener("keydown", cancel);
   }, [playing, extraMode, onClose, playback.stop]);
   const showPaintings = () => setAlternatives(v => !v);
-  const focusRoom = () => { museum.current?.resetGamePosition(roomIndex, session?.mode === "step"); };
+  const focusRoom = () => { city.current?.resetGamePosition(roomIndex, session?.mode === "step"); };
 
   if (extraMode) {
     const destination = gameRoom(extraMode);
-    return <MoreMuseumGames key={extraMode} mode={extraMode} museum={museum} roomIndex={destination} room={rooms[destination]}
+    return <MoreCityGames key={extraMode} mode={extraMode} city={city} roomIndex={destination} room={rooms[destination]}
       pool={destination === roomIndex ? pool : exhibits.filter(e => e.room === destination || e.families?.some(f => f.room === destination))}
       checked={checked} onClose={onClose} onBack={() => setExtraMode(null)} onStamp={setPassport}
       onPlayingChange={setExtraPlaying} onAudioChange={onAudioChange} />;
   }
 
-  if (!playing) return <dialog ref={modal} className="games-dialog" aria-label={t("Museum games")}
+  if (!playing) return <dialog ref={modal} className="games-dialog" aria-label={t("City games")}
     onCancel={event => { event.preventDefault(); leave(); }}>
     <button className="icon-button games-close" onClick={leave} aria-label={t("Close games")}><X size={20} /></button>
     {session?.done ? <div className="games-complete">
@@ -170,8 +170,8 @@ export function MuseumGames({ museum, roomIndex, room, pool, rooms, exhibits, ch
       <button className="text-button" onClick={leave}>{t("Keep wandering")}</button></div>
     </div> : <>
       <div className="games-intro">
-        <img src={assetUrl("portraits/mascot.webp")} alt={t("Your little museum guide")} />
-        <div><span className="eyebrow">{t("THE PLAYFUL SIDE OF THE MUSEUM")}</span><h1>{t("A little play. A lasting word.")}</h1>
+        <img src={assetUrl("portraits/mascot.webp")} alt={t("Your little city guide")} />
+        <div><span className="eyebrow">{t("THE PLAYFUL SIDE OF THE CITY")}</span><h1>{t("A little play. A lasting word.")}</h1>
         <p>{t("Take a two-minute detour. No timer, no lost lives. Just a few words to make your own.")}</p></div>
       </div>
       <div className="games-location"><MapPin size={16} /><span>{t("Your playroom")}<strong>{t(room.name)}</strong></span><small>{pool.length} {t("words nearby")}</small></div>

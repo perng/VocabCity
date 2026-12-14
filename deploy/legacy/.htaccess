@@ -1,0 +1,2 @@
+# Keep artwork and other assets available to sessions opened before the move.
+RedirectMatch 301 ^/apps/vocab-hall/(index\.html)?$ https://ai.perng.com/apps/vocab-city/

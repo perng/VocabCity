@@ -14,7 +14,7 @@ test("city lights follow the local clock until the visitor switches them", async
     const label = night ? "Switch to daylight" : "Switch to evening light";
     await expect(page.getByRole("button", { name: label })).toBeVisible();
     await expect.poll(() => page.evaluate(() => {
-      const city = (window as any).__museum;
+      const city = (window as any).__city;
       return [city?.starDome.visible, city?.festiveGlow.visible];
     })).toEqual([night, night]);
   };
