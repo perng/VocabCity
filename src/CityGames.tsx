@@ -170,7 +170,7 @@ export function CityGames({ city, roomIndex, room, pool, rooms, exhibits, checke
       <button className="text-button" onClick={leave}>{t("Keep wandering")}</button></div>
     </div> : <>
       <div className="games-intro">
-        <img src={assetUrl("portraits/mascot.webp")} alt={t("Your little city guide")} />
+        <img src={assetUrl("mascot/mint-happysaur/04-cheering.webp")} alt={t("Happysaur cheering you on")} />
         <div><span className="eyebrow">{t("THE PLAYFUL SIDE OF THE CITY")}</span><h1>{t("A little play. A lasting word.")}</h1>
         <p>{t("Take a two-minute detour. No timer, no lost lives. Just a few words to make your own.")}</p></div>
       </div>

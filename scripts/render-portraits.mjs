@@ -11,7 +11,6 @@ try {
   const images = await page.evaluate(async () => {
     const THREE = await import("/@id/three");
     const { buildPerson } = await import("/src/people.ts");
-    const { buildMascot } = await import("/src/mascot.ts");
     const { RESIDENTS } = await import("/src/residents.ts");
     const { MARKET_MISSIONS } = await import("/src/games.ts");
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -25,16 +24,6 @@ try {
     const capture = name => {
       images[name] = renderer.domElement.toDataURL("image/webp", .96).split(",")[1];
     };
-
-    const mascot = new THREE.Group();
-    buildMascot(mascot);
-    scene.add(mascot);
-    renderer.setSize(336, 384);
-    const camera = new THREE.OrthographicCamera(-1.61, 1.61, 1.84, -1.84, .1, 12);
-    camera.position.set(.07, 1.66, 6);
-    renderer.render(scene, camera);
-    capture("mascot");
-    scene.remove(mascot);
 
     // Each resident gets a strip of expressions, with the same crop for every pose.
     renderer.setScissorTest(true);

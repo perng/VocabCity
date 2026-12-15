@@ -147,7 +147,7 @@ const en: Guide = {
       blocks: [
         [
           ["Music", "Christmas carols play softly as you explore. They quiet down for spoken words and fall silent during videos. Tap the musical notes to turn them off or on. This browser remembers your choice."],
-          ["Story time", "Walk up to the dinosaur in Gate Square and watch for a salute. Stay close for a story, then come back for another. There are four to hear."],
+          ["Story time", "Walk up to Happysaur in Gate Square and watch for a salute. Stay close for a story, then come back for another. There are four to hear."],
           ["Voices", "Residents and some passers-by greet you in English or share a thought as you walk past. Tap the sound wave to turn greetings off or on. Your word recordings will still play."],
           ["Ambience", "Turn on the city's sound: waves on the quay, wind, the fountain, birdsong in the park, the market's murmur, bells and cistern drips. It follows you as you walk and quiets whenever a word is spoken."],
           ["Effects", "Little chimes for discoveries, answers and stamps. The Effects switch turns them off."],

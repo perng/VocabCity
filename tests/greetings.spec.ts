@@ -139,7 +139,7 @@ test("a walker can greet a stationary visitor, then falls silent in a hidden tab
   expect(clip.stopped).toBeLessThan(clip.duration);
 });
 
-test("the dinosaur salutes first, tells a full story, then changes stories on a return visit", async ({ page }) => {
+test("Happysaur salutes first, tells a full story, then changes stories on a return visit", async ({ page }) => {
   test.setTimeout(75_000);
   await observeVoices(page);
   await page.goto("/");
@@ -163,6 +163,7 @@ test("the dinosaur salutes first, tells a full story, then changes stories on a 
   const story = greetings.mascot.lines;
   for (const line of story.slice(0, 3)) {
     await expect(caption).toContainText(line.en, { timeout: 8000 });
+    await expect(caption.locator("b")).toHaveText("Happysaur");
     await expect(caption).toContainText(line.zh_TW);
   }
   await expect(caption).toHaveCount(0, { timeout: 6000 });

@@ -2198,7 +2198,7 @@ export class City {
       people.push({ id, party, name, distance, pan, close });
     };
     const mascot = this.mascot.position;
-    add("mascot", "mascot", mascot.x - x, mascot.z - z, true, "Dinosaur");
+    add("mascot", "mascot", mascot.x - x, mascot.z - z, true, "Happysaur");
     for (const npc of RESIDENTS) {
       if (npc.area === room) add(npc.id, npc.id, npc.x - x, npc.z - z, true, npc.name);
     }

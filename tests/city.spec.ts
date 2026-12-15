@@ -7,7 +7,7 @@ import { CITY, DISTRICTS, GALLERY_COUNT, LANE_ZS, ROOT_COUNT, ROOT_START, displa
 async function enter(page: Page) {
   await page.addInitScript(() => localStorage.setItem('vocabhall.locale.v1', ''));
   await page.goto('/');
-  await expect(page.getByRole('img', { name: 'Handy 990 mascot waving hello' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Happysaur waving hello' })).toBeVisible();
   await page.getByRole('button', { name: 'Start exploring', exact: true }).click();
 }
 const world = (page: Page, axis: 'x' | 'z') => async () => Number(await page.locator(`.minimap [data-world-${axis}]`).getAttribute(`data-world-${axis}`));
@@ -232,7 +232,7 @@ test('a phone follows the localized next-stop route through the landmarks and in
   test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByRole('img', { name: '單手刷990 吉祥物揮手歡迎你' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Happysaur 揮手歡迎你' })).toBeVisible();
   await page.getByRole('button', { name: '開始漫遊', exact: true }).click();
   await expect(page.locator('.gallery-heading strong')).toHaveText(zhName(1));
   for (const index of [14, 11, 0, 8, 6, 3, 7, 4, 9, 12, 10, 2, 5, 13]) {
