@@ -153,6 +153,7 @@ test('phone games use Traditional Chinese and expose compact tap controls', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await enter(page, true);
   await expect(page.getByRole('heading', { name: '玩一下，記住一個字。' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Happysaur 為你加油' })).toBeVisible();
   await expect(page.locator('.games-dialog')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: 'test-results/games-phone-menu.png' });
   await page.getByRole('button', { name: '聽音踩單字', exact: true }).click();

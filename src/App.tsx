@@ -1183,7 +1183,7 @@ export default function App() {
         {intro && ready && !error && (
           <section className="welcome-card">
             <div className="mascot-greeting">
-              <img src={assetUrl("portraits/mascot.webp")} alt={t("Handy 990 mascot waving hello")} />
+              <img src={assetUrl("mascot/mint-happysaur/06-waving.webp")} alt={t("Happysaur waving hello")} />
               <span className="welcome-tag">{t("YOUR LITTLE CITY GUIDE")}</span>
             </div>
             <h1>{t("Hello! Welcome to Vocab City.")}</h1>

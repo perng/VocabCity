@@ -348,8 +348,7 @@ button:disabled:hover {
   padding: 26px 28px 0;
   max-height: calc(100% - 150px);
   overflow-y: auto;
-  background: rgba(249, 248, 240, 0.95);
-  backdrop-filter: blur(15px);
+  background: var(--paper);
   border: 1px solid #fff9;
   box-shadow: 0 10px 40px #303a2510;
   animation: arrive 1s ease both;
@@ -2955,7 +2954,7 @@ html:lang(zh-Hant-TW) .audio-status {
 
 /* Welcome card and city map. */
 .mascot-greeting { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
-.mascot-greeting img { width: 78px; height: 96px; object-fit: contain; filter: drop-shadow(0 5px 4px #51654715); }
+.mascot-greeting img { width: 78px; height: 96px; flex-shrink: 0; object-fit: cover; mix-blend-mode: multiply; }
 .mascot-greeting .welcome-tag { margin: 0; max-width: 150px; line-height: 1.8; }
 .welcome-card h1 { font-size: 43px; line-height: 1.12; margin-top: 0; }
 html:lang(zh-Hant-TW) .welcome-card h1 { font-size: 32px; line-height: 1.45; }
@@ -3179,10 +3178,10 @@ html:lang(zh-Hant-TW) .welcome-card h1 { font-size: 32px; line-height: 1.45; }
 @media (max-width: 1000px) { .album-nav { display: inline-flex; } .main-nav > .album-tab { display: none; } }
 @media (max-width: 540px) { .album-nav { display: none; } }
 .milestone-banner { padding-left: 92px; min-height: 96px; align-content: center; }
-.milestone-banner img { position: absolute; left: 10px; bottom: -6px; width: 78px; height: auto; transform-origin: 50% 100%; animation: mascot-cheer .9s cubic-bezier(.3, 1.6, .5, 1) .15s both; }
+.milestone-banner img { position: absolute; left: 2px; inset-block: 0; margin-block: auto; width: 88px; height: auto; mix-blend-mode: multiply; transform-origin: 50% 100%; animation: mascot-cheer .9s cubic-bezier(.3, 1.6, .5, 1) .15s both; }
 @keyframes mascot-cheer { 0% { transform: translateY(24px) scale(.6); opacity: 0; } 60% { transform: translateY(-6px) rotate(-6deg); opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .milestone-banner img { animation: none; } }
-@media (max-width: 540px) { .milestone-banner { padding-left: 74px; } .milestone-banner img { width: 62px; } .milestone-banner strong { font-size: 24px; } }
+@media (max-width: 540px) { .milestone-banner { padding-left: 74px; } .milestone-banner img { width: 70px; } .milestone-banner strong { font-size: 24px; } }
 .postcard-button { border: 1px dashed #c9a86a; display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; padding: 12px; font-size: 10px; margin-top: 8px; color: #7a5a12; background: #fbf6e8; }
 .postcard-button:hover:not(:disabled) { background: #f7efd5; }
 .postcard-button:disabled { opacity: .6; }

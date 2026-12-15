@@ -360,6 +360,7 @@ test('round numbers of discovered words get a banner', async ({ page }) => {
   await enter(page, { 'vocabhall.visited.v1': seen });
   await openFromCollection(page, exhibits[300]);
   await expect(page.locator('.milestone-live')).toContainText('10 words discovered!', { timeout: 8000 });
+  await expect(page.locator('.milestone-banner img')).toHaveAttribute('src', /mint-happysaur\/01-happy\.webp$/);
 });
 
 test('a street challenge appears underfoot; stepping on the right word wins it', async ({ page }) => {
